@@ -110,3 +110,7 @@ footer{text-align:center;padding:40px 20px 60px;color:var(--muted);font-size:13p
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .pet h4 .newtag{font-size:12px;background:#fff0c2;color:#7a5600;border-radius:999px;padding:2px 8px;vertical-align:middle;font-family:Nunito}
+
+.studio > *, .two > *, .m-grid > *{min-width:0}
+.embed pre{white-space:pre-wrap;word-break:break-all}
+section, .studio, .card{scroll-margin-top:84px}

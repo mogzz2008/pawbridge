@@ -8,7 +8,7 @@ results = []
 def check(name, cond, info=""):
     results.append((name, bool(cond), info)); print(("PASS " if cond else "FAIL ") + name + ("  " + str(info) if info else ""))
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu", "--disable-extensions", "--renderer-process-limit=2", "--disable-background-networking"]) if os.path.exists("/usr/bin/google-chrome") else p.chromium.launch()
+    b = p.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu", "--disable-extensions", "--renderer-process-limit=1", "--disable-background-networking", "--js-flags=--max-old-space-size=256", "--disable-features=Translate,MediaRouter"]) if os.path.exists("/usr/bin/google-chrome") else p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1440, "height": 900})
     pg = ctx.new_page(); errors = []
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -42,15 +42,15 @@ with sync_playwright() as p:
     pg.click("[data-ex=senior]"); pg.wait_for_timeout(500)
     ps = int(pg.text_content("#r-p").strip("%")); check("senior dog example: high long-wait risk", ps >= 45, ps)
     wins = pg.locator("#r-wins .w").count(); check("quick wins offered", wins >= 1, wins)
-    pg.screenshot(path=f"{OUT}/05-studio-senior.png")
+    pg.evaluate("document.querySelector('#studio .studio').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/05-studio-senior.png")
     pg.click("[data-ex=kitten]"); pg.wait_for_timeout(1200)
     pk = int(pg.text_content("#r-p").strip("%")); check("kitten example: lower risk than senior", pk < ps, pk)
     check("kitten integrity ok", "Original" in pg.text_content("#r-integrity"), pg.text_content("#r-integrity")[:80])
-    pg.screenshot(path=f"{OUT}/06-studio-kitten.png")
+    pg.evaluate("document.querySelector('#studio .studio').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/06-studio-kitten.png")
     pg.click("[data-ex=scam]"); pg.wait_for_timeout(1200)
     check("copy-paste listing flagged", "Near-duplicate" in pg.text_content("#r-integrity"))
     pg.click("#publish"); pg.wait_for_timeout(300); check("flagged listing cannot publish", pg.locator("#embed-box.hidden").count() == 1)
-    pg.screenshot(path=f"{OUT}/07-studio-scam.png")
+    pg.evaluate("document.querySelector('#studio .studio').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/07-studio-scam.png")
     pg.click("[data-ex=empty]"); pg.wait_for_timeout(400)
     check("blank form still predicts", pg.text_content("#r-p").endswith("%"))
     # hostile inputs
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     pg.click("#quiz [data-key=species] [data-v='any']"); pg.wait_for_timeout(400)
     check("published pet appears in grid", "Kopi" in pg.text_content("#grid"))
     # impact
-    pg.locator("#impact").scroll_into_view_if_needed(); pg.fill("#pool-frac", "40"); pg.dispatch_event("#pool-frac", "input"); pg.wait_for_timeout(900)
+    pg.locator("#impact .section-head").scroll_into_view_if_needed(); pg.fill("#pool-frac", "40"); pg.dispatch_event("#pool-frac", "input"); pg.wait_for_timeout(900)
     check("allocator updates", "40%" in pg.text_content("#pool-frac-l"))
     pg.click("#scen [data-v=high]"); check("economics table switches", "RM1,662" in pg.text_content("#econ") or "1,662" in pg.text_content("#econ"), pg.text_content("#econ")[-40:])
     pg.screenshot(path=f"{OUT}/08-impact.png")
