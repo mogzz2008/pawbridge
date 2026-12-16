@@ -50,7 +50,7 @@ All scores use **5-fold GroupKFold by RescuerID**, so a rescuer never appears in
 - **Safeguards:** model-set goal caps, overflow routing, SimHash copy-paste holds, and a velocity check that asks for a press-and-hold confirmation after 4 sponsorships in a minute. Only paid actions count, so there are no free-click metrics to game.
 
 ## What is simulated
-Payment processing, payouts, the brand match pool and the starting funding levels on each card are simulated. Pledges live only in the visitor's browser. The model, goals, ranking, integrity check, allocation logic and sandbox receipts are real and run on fresh inputs, including listings a judge types in.
+Payment processing, payouts, the brand match pool and the starting funding levels on each card are simulated. Pledges live only in the visitor's browser. A demo ledger on the impact section lists each sandbox gift, the gateway fee and the share that went to pets the model rates at 50% or higher long-wait risk, so a visitor can check where simulated money went. The model, goals, ranking, integrity check, allocation logic and sandbox receipts are real and run on fresh inputs, including listings a judge types in.
 
 ## Cost per 1,000 active users vs. funds raised
 Hosting is static and free (GitHub Pages), and inference runs on the visitor's device, so hosting and inference cost **RM0**. The only cost is payment fees.
