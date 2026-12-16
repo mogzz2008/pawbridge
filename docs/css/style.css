@@ -114,3 +114,6 @@ footer{text-align:center;padding:40px 20px 60px;color:var(--muted);font-size:13p
 .studio > *, .two > *, .m-grid > *{min-width:0}
 .embed pre{white-space:pre-wrap;word-break:break-all}
 section, .studio, .card{scroll-margin-top:84px}
+.dist{height:112px}
+.dist .bar span{line-height:1.15;white-space:nowrap}
+.dist .bar span:last-child{font-size:10.5px;margin-top:3px}
