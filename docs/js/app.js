@@ -87,7 +87,7 @@ function renderGrid() {
 }
 
 // ---------- pet modal + sandbox checkout ----------
-function distHTML(probs) { const mx = Math.max(...probs); return probs.map((p, k) => '<div class="bar"><span>' + pct(p) + '</span><i style="height:' + (8 + 72 * p / mx).toFixed(0) + 'px"></i><span>' + CLASS_LABELS[k] + "</span></div>").join(""); }
+function distHTML(probs) { const mx = Math.max(...probs); return probs.map((p, k) => '<div class="bar"><span>' + pct(p) + '</span><i style="height:' + (6 + 56 * p / mx).toFixed(0) + 'px"></i><span>' + CLASS_LABELS[k] + "</span></div>").join(""); }
 function openPet(id) {
   const p = S.pets.find((x) => x.id === id); if (!p) return; S.current = p;
   const b = riskBand(p.p_long), f = funded(p);
