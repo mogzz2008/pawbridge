@@ -125,3 +125,17 @@ section, .studio, .card{scroll-margin-top:84px}
 .ledger-stats span{font-size:12.5px;font-weight:700;color:var(--muted)}
 table.ledger td.num{text-align:right}
 @media (max-width:900px){.ledger-stats{grid-template-columns:1fr 1fr}}
+
+.match{font-size:13.5px;font-weight:700;color:var(--muted);background:#f6f3ef;border-radius:12px;padding:8px 12px;margin:6px 0 10px}
+.match.on{color:#0f766e;background:#e6fbf7}
+.poolbar{height:14px;border-radius:99px;background:#f1ebe4;overflow:hidden;margin:14px 0 6px}
+.poolbar i{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#7c5cff);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.ledger-stats.three{grid-template-columns:repeat(3,1fr)}
+.pilot{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pilot div{background:#fff8f1;border-radius:12px;padding:12px 14px}
+.pilot b{font-family:"Baloo 2";font-size:18px;color:var(--coral)}
+.pilot p{margin:4px 0 0;font-size:13.5px}
+@media (max-width:900px){.pilot{grid-template-columns:1fr 1fr}.ledger-stats.three{grid-template-columns:1fr}}
+
+#pool-body .gl{display:flex;justify-content:space-between;font-size:13.5px}
+img.wide{width:100%;height:auto;display:block}

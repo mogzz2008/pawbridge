@@ -34,7 +34,7 @@ async function boot() {
   heroArt(); animateCount($("#stat-days"), careDaysTotal());
   const a = metrics.allocation.find((x) => x.policy === "M1 model P(long)"), r0 = metrics.allocation.find((x) => x.policy === "random");
   $("#stat-precision").textContent = (a.precision_long / r0.precision_long).toFixed(1) + "×";
-  initQuiz(); renderGrid(); initStudio(); initImpact(); renderMetrics(); initModal(); renderLedger();
+  initQuiz(); renderGrid(); initStudio(); initImpact(); renderMetrics(); initModal(); initPool(); renderRobust(); renderLedger();
   document.body.dataset.ready = "1";
 }
 
@@ -61,7 +61,7 @@ function score(p) {
   if (pr.traits.size) { const th = traitHits(p); let hit = 0; for (const t of pr.traits) if (th[t]) { hit++; why.push(t === "kids" ? "Good with kids" : t[0].toUpperCase() + t.slice(1)); } fit *= 0.45 + 0.55 * (hit / pr.traits.size); }
   const need = Math.min(1, p.p_long / 0.8), gap = 1 - funded(p) / p.goal;
   const s = Math.pow(fit, 1 - pr.lambda) * Math.pow(0.15 + need, pr.lambda * 1.6) * (0.9 + 0.1 * gap);
-  if (p.p_long >= 0.5) why.push("Long wait likely"); if (gap > 0.7) why.push("Barely funded");
+  if (p.p_long >= 0.5) why.push("Long wait likely"); if (typeof matchEligible === "function" && matchEligible(p)) why.push("Gift matched 1:1"); if (gap > 0.7) why.push("Barely funded");
   return { s, why: why.slice(0, 4) };
 }
 function initQuiz() {
@@ -109,7 +109,7 @@ function probsFromPet(p) {
   return S.model.predictFeatures(f);
 }
 function updateGoal(p) { const f = funded(p); $("#m-fill").style.width = "0"; requestAnimationFrame(() => setTimeout(() => ($("#m-fill").style.width = (100 * f / p.goal).toFixed(1) + "%"), 30)); $("#m-goal").innerHTML = "<b>" + rm(f) + "</b> of " + rm(p.goal) + " funded · " + rm(Math.max(0, p.goal - f)) + " to go <span class=muted>(demo ledger)</span>"; }
-function setAmount(v) { S.amount = v; $$("#m-amounts button").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === v)); const p = S.current; const perDay = p.type === 2 ? 50 / 30 : 3; $("#m-days").innerHTML = "<b>" + rm(v) + "</b> covers <b>" + Math.round(v / perDay) + " care-days</b> for " + esc(p.name) + (S.freq === "monthly" ? " every month" : "") + "."; $("#m-pay").textContent = "Pay " + rm(v) + " (simulated)"; }
+function setAmount(v) { S.amount = v; $$("#m-amounts button").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === v)); const p = S.current; const perDay = p.type === 2 ? 50 / 30 : 3; $("#m-days").innerHTML = "<b>" + rm(v) + "</b> covers <b>" + Math.round(v / perDay) + " care-days</b> for " + esc(p.name) + (S.freq === "monthly" ? " every month" : "") + "."; $("#m-pay").textContent = "Pay " + rm(v) + " (simulated)"; matchNote(p); }
 function showStep(s) { ["amount", "pay", "done"].forEach((k) => $("#step-" + k).classList.toggle("hidden", k !== s)); }
 function initModal() {
   $("#m-close").onclick = closeModal; $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
@@ -141,11 +141,13 @@ function pay() {
     const txn = "SBX-" + Math.random().toString(36).slice(2, 10).toUpperCase();
     ledger.pledges.push({ pet: p.id, amount: amt, toPet, freq: S.freq, ts: Date.now(), txn });
     if (next) ledger.pledges.push({ pet: next.id, amount: overflow, toPet: overflow, freq: "overflow", ts: Date.now(), txn });
+    const match = matchFor(p, toPet);
+    if (match > 0) ledger.pledges.push({ pet: p.id, amount: match, toPet: match, freq: "match", ts: Date.now(), txn });
     saveLedger();
     const perDay = p.type === 2 ? 50 / 30 : 3;
-    $("#m-thanks").innerHTML = esc(p.name) + " just got <b>" + Math.round(toPet / perDay) + " care-days</b>" + (next ? ", and " + rm(overflow) + " overflowed to <b>" + esc(next.name) + "</b> (next-longest expected wait)" : "") + ".";
-    $("#m-receipt").textContent = ["SANDBOX RECEIPT (no real charge)", "Txn        " + txn, "Method     " + S.method + " · " + (S.freq === "monthly" ? "monthly" : "one-off"), "Gift       " + rm(amt) + ".00", "Gateway fee ~RM" + fee.toFixed(2) + " (paid from gift)", "To shelter RM" + (amt - fee).toFixed(2) + " → rescuer's own gateway account", "Goal       " + rm(funded(p)) + " / " + rm(p.goal) + " for " + p.name, "Overflow   " + (next ? rm(overflow) + " → " + next.name : "none")].join("\n");
-    showStep("done"); updateGoal(p); confetti(); renderLedger(); animateCount($("#stat-days"), careDaysTotal()); renderGrid();
+    $("#m-thanks").innerHTML = esc(p.name) + " just got <b>" + Math.round(toPet / perDay) + " care-days</b>" + (match ? " plus <b>" + Math.round(match / perDay) + " more</b> from the brand match" : "") + (next ? ", and " + rm(overflow) + " overflowed to <b>" + esc(next.name) + "</b> (next-longest expected wait)" : "") + ".";
+    $("#m-receipt").textContent = ["SANDBOX RECEIPT (no real charge)", "Txn        " + txn, "Method     " + S.method + " · " + (S.freq === "monthly" ? "monthly" : "one-off"), "Gift       " + rm(amt) + ".00", "Gateway fee ~RM" + fee.toFixed(2) + " (paid from gift)", "To shelter RM" + (amt - fee).toFixed(2) + " → rescuer's own gateway account", "Goal       " + rm(funded(p)) + " / " + rm(p.goal) + " for " + p.name, "Brand match" + (match ? " +" + rm(match) + " (demo pool, 1:1)" : " none (not eligible)"), "Overflow   " + (next ? rm(overflow) + " → " + next.name : "none")].join("\n");
+    showStep("done"); updateGoal(p); confetti(); renderPool(); renderLedger(); animateCount($("#stat-days"), careDaysTotal()); renderGrid();
     btn.textContent = "Pay " + rm(amt) + " (simulated)"; btn.disabled = false;
   }, 900);
 }
@@ -272,23 +274,72 @@ function confetti() {
 }
 
 
+
+// ---------- brand match pool (sandbox) ----------
+const POOL = { sponsor: "Demo brand pool (fictional sponsor)", budget: 2000, perPetCap: 150 };
+function poolThr() { return ledger.poolThr || 0.5; }
+function poolUsed() { return ledger.pledges.filter((x) => x.freq === "match").reduce((s, x) => s + x.toPet, 0); }
+function poolLeft() { return Math.max(0, POOL.budget - poolUsed()); }
+function poolForPet(p) { return ledger.pledges.filter((x) => x.freq === "match" && x.pet === p.id).reduce((s, x) => s + x.toPet, 0); }
+function matchEligible(p) { return p.p_long >= poolThr() && poolLeft() > 0 && poolForPet(p) < POOL.perPetCap && funded(p) < p.goal; }
+function matchFor(p, donorToPet) {
+  if (!matchEligible(p)) return 0;
+  return Math.max(0, Math.floor(Math.min(donorToPet, poolLeft(), POOL.perPetCap - poolForPet(p), p.goal - funded(p))));
+}
+function matchNote(p) {
+  const el = $("#m-match"); if (!el) return;
+  if (matchEligible(p)) { el.className = "match on"; el.innerHTML = "🤝 <b>Matched 1:1</b> by the demo brand pool: your " + rm(S.amount) + " can become " + rm(S.amount + Math.min(S.amount, poolLeft(), POOL.perPetCap - poolForPet(p))) + " for " + esc(p.name) + "."; }
+  else if (p.p_long < poolThr()) { el.className = "match"; el.textContent = "Not in the match pool: it tops up pets the model rates at " + pct(poolThr()) + "+ long-wait risk."; }
+  else { el.className = "match"; el.textContent = "Match pool cap reached for this pet; your gift still counts in full."; }
+}
+function renderPool() {
+  const box = $("#pool-body"); if (!box) return;
+  const used = poolUsed(), m = ledger.pledges.filter((x) => x.freq === "match");
+  const pets = [...new Set(m.map((x) => x.pet))].map((id) => S.pets.find((p) => p.id === id)).filter(Boolean);
+  const avg = pets.length ? pets.reduce((s, p) => s + p.p_long, 0) / pets.length : 0;
+  const elig = S.pets.filter((p) => p.p_long >= poolThr()).length;
+  const ps = (S.metrics.pilot_sim || []), pm = ps.find((x) => x.policy === "model"), pr = ps.find((x) => x.policy === "random");
+  box.innerHTML = '<div class="poolbar"><i style="width:' + (100 * used / POOL.budget).toFixed(1) + '%"></i></div>' +
+    '<div class="gl"><span><b>' + rm(used) + "</b> of " + rm(POOL.budget) + " matched</span><span>" + rm(POOL.budget - used) + " left</span></div>" +
+    '<div class="ledger-stats three"><div><b>' + pets.length + "</b><span>pets topped up</span></div><div><b>" + (pets.length ? pct(avg) : "–") + "</b><span>avg long-wait risk of matched pets</span></div><div><b>" + elig + "</b><span>of " + S.pets.length + " demo pets eligible</span></div></div>" +
+    (pm && pr ? '<p class="small">Backtest (simulated, 500 random 200-pet catalogues, RM5,000 pool): model order put <b>' + pct(pm.rm_share_to_long_stayers) + "</b> of pool ringgit on pets that really waited 100+ days, vs " + pct(pr.rm_share_to_long_stayers) + " in random order.</p>" : "");
+  $$("#pool-thr button").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === poolThr()));
+  const pp = $("#pilot-proj"); if (pp && pm && pr) pp.textContent = pct(pm.rm_share_to_long_stayers) + " in model order vs " + pct(pr.rm_share_to_long_stayers) + " random";
+}
+function initPool() {
+  const g = $("#pool-thr"); if (!g) return;
+  g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ledger.poolThr = Number(b.dataset.v); saveLedger(); renderPool(); renderGrid(); });
+  renderPool();
+}
+
+// ---------- robustness + pilot (model card) ----------
+function renderRobust() {
+  const m = S.metrics, el = $("#robust"); if (!el || !m.pool_sensitivity) return;
+  const f = (x, d = 2) => (x == null ? "–" : Number(x).toFixed(d));
+  el.innerHTML = "<tr><th>Pool size</th><th>Model</th><th>Lift (95% CI)</th><th>No rescuer_count</th><th>Oldest first</th></tr>" +
+    m.pool_sensitivity.map((r) => "<tr><td>" + pct(r.pool) + '</td><td class="num">' + pct(r.model) + '</td><td class="num">' + f(r.lift) + "× (" + f(r.lift_lo) + "–" + f(r.lift_hi) + ')</td><td class="num">' + pct(r.no_rescuer_count) + '</td><td class="num">' + pct(r.oldest_first) + "</td></tr>").join("");
+  const g = $("#geo");
+  if (g && m.geo_transfer) g.innerHTML = "<tr><th>Held-out region</th><th>n</th><th>AUC trained elsewhere</th><th>AUC grouped CV</th><th>Mean pred / actual</th></tr>" +
+    m.geo_transfer.map((r) => "<tr><td>" + esc(r.held_out) + '</td><td class="num">' + r.n_test.toLocaleString() + '</td><td class="num">' + f(r.auc_transfer, 3) + '</td><td class="num">' + f(r.auc_groupcv, 3) + '</td><td class="num">' + pct(r.mean_pred) + " / " + pct(r.long_rate) + "</td></tr>").join("");
+}
+
 // ---------- demo ledger (transparency) ----------
 function renderLedger() {
   const box = document.getElementById("ledger-body"); if (!box) return;
   const rows = ledger.pledges.filter((x) => x.freq !== "overflow" || true);
   if (!rows.length) { box.innerHTML = '<p class="muted small">No sandbox sponsorships in this browser yet. Sponsor a pet above and every ringgit will be listed here.</p>'; return; }
   const name = (id) => { const p = S.pets.find((x) => x.id === id); return p ? p.name : id; };
-  const gifts = ledger.pledges.filter((x) => x.freq !== "overflow");
+  const gifts = ledger.pledges.filter((x) => x.freq !== "overflow" && x.freq !== "match"); const matched = ledger.pledges.filter((x) => x.freq === "match").reduce((a, x) => a + x.toPet, 0);
   const total = gifts.reduce((a, x) => a + x.amount, 0);
   const fees = gifts.reduce((a, x) => a + 0.03 * x.amount + 1, 0);
   const toLong = ledger.pledges.filter((x) => { const p = S.pets.find((q) => q.id === x.pet); return p && p.p_long >= 0.5; }).reduce((a, x) => a + x.toPet, 0);
   const all = ledger.pledges.reduce((a, x) => a + x.toPet, 0);
-  box.innerHTML = '<div class="ledger-stats"><div><b>' + gifts.length + '</b><span>sandbox gifts</span></div><div><b>' + rm(total) + '</b><span>given</span></div><div><b>RM' + (total - fees).toFixed(2) + '</b><span>net to shelters after fees</span></div><div><b>' + (all ? Math.round(100 * toLong / all) : 0) + '%</b><span>went to pets with ≥50% long-wait risk</span></div></div>' +
+  box.innerHTML = '<div class="ledger-stats"><div><b>' + gifts.length + '</b><span>sandbox gifts</span></div><div><b>' + rm(total) + '</b><span>given</span></div><div><b>RM' + (total - fees + matched).toFixed(2) + '</b><span>net to shelters after fees' + (matched ? ', incl. ' + rm(matched) + ' brand match' : '') + '</span></div><div><b>' + (all ? Math.round(100 * toLong / all) : 0) + '%</b><span>went to pets with ≥50% long-wait risk</span></div></div>' +
     '<table class="ledger"><tr><th>Time</th><th>Txn</th><th>Pet</th><th>Type</th><th>To pet</th></tr>' +
     ledger.pledges.slice().reverse().slice(0, 12).map((x) => '<tr><td>' + new Date(x.ts).toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" }) + '</td><td>' + esc(x.txn || "–") + '</td><td>' + esc(name(x.pet)) + '</td><td>' + esc(x.freq) + '</td><td class="num">' + rm(x.toPet) + '</td></tr>').join("") + '</table>' +
     '<button class="btn tiny" id="ledger-reset">Reset demo ledger</button>';
   const rb = document.getElementById("ledger-reset");
-  if (rb) rb.onclick = () => { ledger.pledges = []; saveLedger(); renderLedger(); renderGrid(); animateCount($("#stat-days"), careDaysTotal()); };
+  if (rb) rb.onclick = () => { ledger.pledges = []; saveLedger(); renderPool(); renderLedger(); renderGrid(); animateCount($("#stat-days"), careDaysTotal()); };
 }
 
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML("afterbegin", '<div class="toast">Could not load the model: ' + esc(e.message) + "</div>"); });

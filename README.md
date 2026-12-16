@@ -27,6 +27,10 @@ Everything runs **client-side** in plain JavaScript (tree evaluator + TF-IDF log
 
 Calibration error 0.016. A random split inflates AUC to 0.821 (rescuer leakage), so we report the grouped number.
 Allocation backtest (pool covers 20% of pets): **59.7%** of model-picked pets truly waited 100+ days vs 28.0% random, 39.9% oldest-first, 41.1% rule of thumb.
+
+Robustness (notebook section 5b): lift over random is 2.63x at a 5% pool, 2.13x at 20% (rescuer-bootstrap 95% CI 2.01-2.29) and 1.58x at 50%; without `rescuer_count` it is 2.07x at 20%. AUC is 0.771 dogs / 0.775 cats and 0.74-0.78 across the five largest states. Holding out Selangor (and its rescuers) gives AUC 0.768 on Selangor but over-predicts its long-stay rate (33% vs 25%), so new regions need recalibration.
+
+Match-pool projection (section 6b, simulated): in 500 random 200-pet catalogues, a RM5,000 pool funded in model order puts 70.6% of its ringgit on pets that truly waited 100+ days, vs 31.5% random and 45.9% oldest-first. The brand match pool runs in the sandbox on the live site with a fictional sponsor.
 SimHash (Hamming ≤ 6): precision 0.895, recall 0.649 against TF-IDF cosine ≥ 0.9 near-duplicates.
 
 ## Cost

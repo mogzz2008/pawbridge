@@ -213,8 +213,10 @@ def cv_lgb_only(drop):
         out[va] = m.predict(Xva)
     return out
 abl_rows = [dict(variant="full model", auc_long=roc_auc_score(long_stay, P["lgb"][:,4]), qwk_rank=exp_class_qwk(y, P["lgb"]))]
+ABL_P = {}
 for nm, drop in [("- rescuer_count", ["rescuer_count"]), ("- text score", ["text"]), ("- breed/state/colour categoricals", ["Breed1","Breed2","State","Color1","Color2"])]:
     pp = cv_lgb_only(drop)
+    ABL_P[nm] = pp
     abl_rows.append(dict(variant=nm, auc_long=roc_auc_score(long_stay, pp[:,4]), qwk_rank=exp_class_qwk(y, pp)))
 abl = pd.DataFrame(abl_rows).round(4); print(abl.to_string(index=False))
 
@@ -287,6 +289,77 @@ plt.xlabel("% of pets the pool can sponsor"); plt.ylabel("share that waited 100+
 plt.tight_layout(); plt.savefig(FIG + "/allocation.png", dpi=130); plt.close()
 
 # %% [markdown]
+# ### 5b. How robust is the lift? Pool size, the leaky feature, species and state
+# The 20% pool result above is one point. Here: the lift over random at every pool size with rescuer-bootstrap 95% CIs; the same backtest with `rescuer_count` removed (it may count a rescuer's later listings); and whether the allocator over- or under-serves a species or state.
+
+# %%
+def prec_at(score, ix, frac):
+    k = max(1, int(frac * len(ix))); top = ix[np.argsort(-score[ix])[:k]]
+    return long_stay[top].mean()
+p_norc = ABL_P["- rescuer_count"][:, 4]
+allix = np.arange(len(df)); age_s = df.Age.values + jit
+pool_rows = []
+for f in [0.05, 0.10, 0.20, 0.30, 0.40, 0.50]:
+    L, Lnr = [], []
+    for _ in range(200):
+        pick = rng.choice(uniq, len(uniq), replace=True); ix = np.concatenate([pos[r] for r in pick]); base = long_stay[ix].mean()
+        L.append(prec_at(p4, ix, f) / base); Lnr.append(prec_at(p_norc, ix, f) / base)
+    pool_rows.append(dict(pool=f, model=prec_at(p4, allix, f), lift=prec_at(p4, allix, f) / long_stay.mean(), lift_lo=np.percentile(L, 2.5), lift_hi=np.percentile(L, 97.5),
+                          no_rescuer_count=prec_at(p_norc, allix, f), lift_nrc_lo=np.percentile(Lnr, 2.5), lift_nrc_hi=np.percentile(Lnr, 97.5),
+                          heuristic=prec_at(h, allix, f), oldest_first=prec_at(age_s, allix, f), random=long_stay.mean()))
+pool_sens = pd.DataFrame(pool_rows).round(3); print(pool_sens.to_string(index=False))
+
+# %%
+STATE_NAMES = {41326: "Selangor", 41401: "Kuala Lumpur", 41327: "Pulau Pinang", 41336: "Johor", 41330: "Perak", 41332: "Negeri Sembilan", 41324: "Melaka", 41325: "Kedah", 41335: "Pahang", 41345: "Sabah", 41342: "Sarawak", 41367: "Kelantan", 41361: "Terengganu", 41415: "Labuan"}
+k20 = int(0.2 * len(df)); sel20 = np.zeros(len(df), bool); sel20[np.argsort(-p4)[:k20]] = True
+fair = []
+groups_fair = [("dogs", df.Type == 1), ("cats", df.Type == 2)] + [(STATE_NAMES.get(s, str(s)), df.State == s) for s in df.State.value_counts().index[:5]]
+for nm, m in groups_fair:
+    m = np.asarray(m)
+    fair.append(dict(group=nm, n=int(m.sum()), long_rate=long_stay[m].mean(), mean_pred=p4[m].mean(), auc=slice_auc(m), ece=ece(long_stay[m], p4[m]),
+                     share_of_long_stayers=long_stay[m].sum() / long_stay.sum(), share_of_pool=sel20[m].sum() / k20,
+                     pool_precision=long_stay[m & sel20].mean() if (m & sel20).sum() else np.nan, pool_recall=long_stay[m & sel20].sum() / max(1, long_stay[m].sum())))
+fair = pd.DataFrame(fair).round(3); print(fair.to_string(index=False))
+
+# %% [markdown]
+# **Geographic transfer.** Train on every state except one region (and drop any rescuer who also lists in that region), then score the held-out region. This asks whether a model trained elsewhere would hold up when PetFinder.my turns it on in a new state.
+
+# %%
+def geo_cv(test_mask):
+    va = np.where(test_mask)[0]; tr = np.where(~test_mask)[0]; tr = tr[~np.isin(groups[tr], np.unique(groups[va]))]
+    tfeat_tr = np.zeros(len(tr))
+    for itr, iva in GroupKFold(n_splits=4).split(tr, y[tr], groups[tr]): tfeat_tr[iva] = text_oof(tr[itr], tr[iva])
+    Xtr = X0.iloc[tr].copy(); Xtr["text_score"] = tfeat_tr
+    Xva = X0.iloc[va].copy(); Xva["text_score"] = text_oof(tr, va)
+    m = lgb.train(LGB_PARAMS, lgb.Dataset(Xtr, y[tr], categorical_feature=CATS), num_boost_round=N_ROUNDS)
+    pv = m.predict(Xva)[:, 4]
+    return dict(n_train=len(tr), n_test=len(va), auc_transfer=roc_auc_score(long_stay[va], pv), auc_groupcv=roc_auc_score(long_stay[va], p4[va]),
+                mean_pred=pv.mean(), long_rate=long_stay[va].mean(), ece=ece(long_stay[va], pv), precision_at_20=long_stay[va][np.argsort(-pv)[:int(0.2 * len(va))]].mean())
+st = df.State.values
+geo = pd.DataFrame([dict(held_out=nm, **geo_cv(m)) for nm, m in [("Selangor", st == 41326), ("Kuala Lumpur", st == 41401), ("all other states", ~np.isin(st, [41326, 41401]))]]).round(3)
+print(geo.to_string(index=False))
+
+# %%
+fig, ax = plt.subplots(1, 3, figsize=(15, 4.2))
+ps = pool_sens
+ax[0].fill_between(ps.pool*100, ps.lift_lo, ps.lift_hi, color="#ff6b4a", alpha=.2); ax[0].plot(ps.pool*100, ps.lift, "o-", color="#ff6b4a", label="model (95% CI)")
+ax[0].fill_between(ps.pool*100, ps.lift_nrc_lo, ps.lift_nrc_hi, color="#7b5cff", alpha=.15); ax[0].plot(ps.pool*100, ps.no_rescuer_count/ps.random, "s-", color="#7b5cff", label="model without rescuer_count")
+ax[0].plot(ps.pool*100, ps.heuristic/ps.random, "^-", color="#f5a623", label="shelter rule of thumb"); ax[0].plot(ps.pool*100, ps.oldest_first/ps.random, "v-", color="#999", label="oldest first")
+ax[0].axhline(1, ls="--", color="#bbb"); ax[0].set_xlabel("% of pets the pool can sponsor"); ax[0].set_ylabel("lift over random"); ax[0].set_title("Lift vs pool size"); ax[0].legend(fontsize=8)
+for nm, m, c in [("dogs", df.Type.values == 1, "#3aa6ff"), ("cats", df.Type.values == 2, "#ff6b4a")]:
+    mm, oo = [], []
+    for a_, b_ in zip(edges[:-1], edges[1:]):
+        mk = m & (p4 >= a_) & (p4 < b_)
+        if mk.sum() >= 30: mm.append(p4[mk].mean()); oo.append(long_stay[mk].mean())
+    ax[1].plot(mm, oo, "o-", color=c, label=nm)
+ax[1].plot([0, 1], [0, 1], "--", color="#999"); ax[1].set_xlabel("predicted"); ax[1].set_ylabel("observed"); ax[1].set_title("Reliability by species"); ax[1].legend()
+fs = fair.iloc[2:]
+ax[2].bar(np.arange(len(fs)) - 0.2, fs.share_of_long_stayers, 0.4, label="share of all long-stayers", color="#cfc6ff")
+ax[2].bar(np.arange(len(fs)) + 0.2, fs.share_of_pool, 0.4, label="share of 20% pool", color="#ff6b4a")
+ax[2].set_xticks(np.arange(len(fs))); ax[2].set_xticklabels(fs.group, rotation=20, fontsize=8); ax[2].set_title("Does the pool follow need by state?"); ax[2].legend(fontsize=8)
+plt.tight_layout(); plt.savefig(FIG + "/robustness.png", dpi=120); plt.close()
+
+# %% [markdown]
 # ## 6. From probabilities to a funding goal
 # Monthly care basis (documented): SPCA Selangor sponsorship of **RM90/month per dog, RM50/month per cat**; its donate page states **RM30 feeds and shelters a rescued pet for a month**. One-off medical gaps use government-clinic prices quoted by PGH Subang Jaya from theSun (2024): core vaccine course 3 x RM40–65 (we use RM150), neutering RM70 dog / RM30 cat.
 #
@@ -305,6 +378,27 @@ for d4 in [120, 150, 240]:
     g = np.array([goal_rm(t, e, v, s) for t, e, v, s in zip(df.Type, ed, df.Vaccinated, df.Sterilized)])
     print("class-4 days=%d: median goal RM%.0f, mean RM%.0f" % (d4, np.median(g), g.mean()))
 print(pd.Series(goals).groupby(y).median().rename("median goal by true AdoptionSpeed").to_dict())
+
+# %% [markdown]
+# ### 6b. Pilot projection: a brand match pool on a fixed budget (simulated, not observed)
+# Draw 200 listings (a plausible 8-week catalogue for two or three shelters). A brand pool of RM5,000 tops pets up to their model-set goal, in policy order, until it runs out. We count the ringgit and the fully covered pets that land on animals who truly waited 100+ days. 500 random catalogues. Goals are the same for every policy, so only the ordering differs.
+
+# %%
+def pool_run(score, ix, budget=5000.0):
+    order = ix[np.argsort(-score[ix])]; left = budget; to_long = 0.0; full_long = 0; full = 0
+    for i in order:
+        if left <= 0: break
+        g = float(goals[i]); give = min(g, left); left -= give
+        if long_stay[i]: to_long += give
+        if give >= g: full += 1; full_long += int(long_stay[i])
+    return to_long / budget, full_long, full
+pr = np.random.default_rng(SEED + 1); sims = {k: [] for k in ["random", "oldest first", "heuristic", "model"]}
+for t in range(500):
+    ix = pr.choice(len(df), 200, replace=False); rs = pr.random(len(df))
+    for nm, sc in [("random", rs), ("oldest first", age_s), ("heuristic", h), ("model", p4)]: sims[nm].append(pool_run(sc, ix))
+pilot = pd.DataFrame([dict(policy=k, rm_share_to_long_stayers=np.mean([s[0] for s in v]), long_stayers_fully_covered=np.mean([s[1] for s in v]),
+                           pets_fully_covered=np.mean([s[2] for s in v]), p10_long_covered=np.percentile([s[1] for s in v], 10), p90_long_covered=np.percentile([s[1] for s in v], 90)) for k, v in sims.items()]).round(3)
+print(pilot.to_string(index=False))
 
 # %% [markdown]
 # ## 7. Listing integrity: SimHash near-duplicate descriptions across rescuers
@@ -415,7 +509,8 @@ json.dump(corpus, open(OUT + "/model/simhash_index.json", "w"), separators=(",",
 metrics = dict(results=res.reset_index().to_dict("records"), ece_long=float(ece(long_stay, p4)), auc_ci=ci_auc.tolist(), auc_ci_b2=ci_auc_lr.tolist(), auc_delta_ci=ci_dauc.tolist(),
                leakage=leak.to_dict("records"), ablation=abl.to_dict("records"), slices=sl.to_dict("records"), allocation=al.to_dict("records"), simhash=sim_rows, near_dup_true_pairs=len(pairs_true), cross_rescuer_pairs=len(cross),
                econ=econ.to_dict("records"), base_rate=float(long_stay.mean()), n=int(len(df)), n_rescuers=int(df.RescuerID.nunique()), calibration=dict(mid=mids, obs=obs, n=cnt),
-               importance=(imp/imp.sum()).round(4).head(15).to_dict(), goal_median=float(np.median(goals)))
+               importance=(imp/imp.sum()).round(4).head(15).to_dict(), goal_median=float(np.median(goals)),
+               pool_sensitivity=pool_sens.to_dict("records"), fairness=fair.to_dict("records"), geo_transfer=geo.to_dict("records"), pilot_sim=pilot.to_dict("records"))
 def _clean(o):
     if isinstance(o, dict): return {str(k): _clean(v) for k, v in o.items()}
     if isinstance(o, (list, tuple)): return [_clean(v) for v in o]

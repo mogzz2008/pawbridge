@@ -30,6 +30,7 @@ with sync_playwright() as p:
     pg.click("#m-amounts [data-v='50']"); pg.click("#m-sponsor"); pg.click("#m-pay"); pg.wait_for_selector("#step-done:not(.hidden)", timeout=5000)
     rec = pg.text_content("#m-receipt"); check("sandbox receipt issued", "SANDBOX" in rec and "RM50" in rec)
     check("goal bar updated", pg.text_content("#m-goal") != before)
+    check("brand pool matches a high-risk gift", "Brand match +RM" in rec, [l for l in rec.splitlines() if "Brand" in l])
     pg.wait_for_timeout(600); pg.screenshot(path=f"{OUT}/04-receipt.png")
     # velocity safeguard: 4 more quick sponsorships
     for i in range(4):
@@ -56,7 +57,7 @@ with sync_playwright() as p:
     check("blank form still predicts", pg.text_content("#r-p").endswith("%"))
     # hostile inputs
     pg.fill("[name=Age]", "-40"); pg.fill("[name=Fee]", "99999999"); pg.fill("[name=Quantity]", "0"); pg.fill("[name=PhotoAmt]", "-3"); pg.evaluate("() => { const e = document.querySelector(\"[name=rescuer_count]\"); e.value = \"\"; e.dispatchEvent(new Event(\"input\", {bubbles: true})); }"); pg.fill("[name=Name]", "<img src=x onerror=alert(1)>")
-    pg.fill("[name=Description]", "<script>alert(1)<\/script> " * 20 + "猫 " * 50); pg.wait_for_timeout(600)
+    pg.fill("[name=Description]", "<script>alert(1)</" + "script> " * 20 + "猫 " * 50); pg.wait_for_timeout(600)
     v = pg.text_content("#r-p"); check("hostile inputs handled", v.endswith("%") and "NaN" not in v, v)
     pg.fill("[name=Name]", "Kopi"); pg.fill("[name=Description]", "Kopi is a sweet and calm dog who loves belly rubs, walks in the park and naps in the sun. He is house trained, good with children and other dogs, fully vaccinated and ready for a forever home with a patient family."); pg.fill("[name=Age]", "30"); pg.fill("[name=Fee]", "50"); pg.fill("[name=Quantity]", "1"); pg.fill("[name=PhotoAmt]", "3"); pg.wait_for_timeout(900)
     pg.click("#publish"); pg.wait_for_timeout(500)
@@ -67,10 +68,19 @@ with sync_playwright() as p:
     pg.locator("#impact .section-head").scroll_into_view_if_needed(); pg.fill("#pool-frac", "40"); pg.dispatch_event("#pool-frac", "input"); pg.wait_for_timeout(900)
     check("allocator updates", "40%" in pg.text_content("#pool-frac-l"))
     pg.click("#scen [data-v=high]"); check("economics table switches", "RM1,662" in pg.text_content("#econ") or "1,662" in pg.text_content("#econ"), pg.text_content("#econ")[-40:])
+    pb = pg.inner_text("#pool-body")
+    check("match pool shows spend and backtest", "matched" in pb and "pets topped up" in pb and "Backtest" in pb, pb[:70].replace("\n", " "))
+    pg.click("#pool-thr [data-v='0.6']"); pg.wait_for_timeout(200)
+    check("pool threshold toggles", "60" in pg.inner_text("#pool-thr .on"))
+    pg.click("#pool-thr [data-v='0.5']")
+    check("pilot projection filled", "%" in pg.text_content("#pilot-proj"), pg.text_content("#pilot-proj"))
+    check("robustness tables render", pg.locator("#robust tr").count() >= 7 and pg.locator("#geo tr").count() >= 4, [pg.locator("#robust tr").count(), pg.locator("#geo tr").count()])
     lg = pg.text_content("#ledger-body") or ""
     check("demo ledger lists sandbox gifts", "SBX-" in lg and "sandbox gifts" in pg.inner_text("#ledger-card"), lg[:80].replace("\n", " "))
     pg.screenshot(path=f"{OUT}/08-impact.png")
     pg.evaluate("document.querySelector('#ledger-card').scrollIntoView({block:'center'})"); pg.wait_for_timeout(600); pg.screenshot(path=f"{OUT}/12-ledger.png")
+    pg.evaluate("document.querySelector('#pilot-card').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/13-pilot.png")
+    pg.evaluate("document.querySelector('#robust').closest('.two').scrollIntoView({block:'start'})"); pg.wait_for_timeout(700); pg.screenshot(path=f"{OUT}/14-robustness.png")
     pg.locator("#how").scroll_into_view_if_needed(); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/09-how.png")
     check("no console errors", not [e for e in errors if "favicon" not in e], errors[:3])
     # widget

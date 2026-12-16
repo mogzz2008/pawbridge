@@ -365,5 +365,240 @@
   "Quantity": 0.0192,
   "Color1": 0.0176
  },
- "goal_median": 245.0
+ "goal_median": 245.0,
+ "pool_sensitivity": [
+  {
+   "pool": 0.05,
+   "model": 0.736,
+   "lift": 2.628,
+   "lift_lo": 2.426,
+   "lift_hi": 2.844,
+   "no_rescuer_count": 0.732,
+   "lift_nrc_lo": 2.43,
+   "lift_nrc_hi": 2.814,
+   "heuristic": 0.339,
+   "oldest_first": 0.323,
+   "random": 0.28
+  },
+  {
+   "pool": 0.1,
+   "model": 0.68,
+   "lift": 2.431,
+   "lift_lo": 2.29,
+   "lift_hi": 2.654,
+   "no_rescuer_count": 0.664,
+   "lift_nrc_lo": 2.253,
+   "lift_nrc_hi": 2.492,
+   "heuristic": 0.384,
+   "oldest_first": 0.369,
+   "random": 0.28
+  },
+  {
+   "pool": 0.2,
+   "model": 0.597,
+   "lift": 2.134,
+   "lift_lo": 2.006,
+   "lift_hi": 2.287,
+   "no_rescuer_count": 0.58,
+   "lift_nrc_lo": 1.971,
+   "lift_nrc_hi": 2.212,
+   "heuristic": 0.411,
+   "oldest_first": 0.399,
+   "random": 0.28
+  },
+  {
+   "pool": 0.3,
+   "model": 0.537,
+   "lift": 1.919,
+   "lift_lo": 1.821,
+   "lift_hi": 2.032,
+   "no_rescuer_count": 0.52,
+   "lift_nrc_lo": 1.78,
+   "lift_nrc_hi": 1.943,
+   "heuristic": 0.412,
+   "oldest_first": 0.411,
+   "random": 0.28
+  },
+  {
+   "pool": 0.4,
+   "model": 0.487,
+   "lift": 1.738,
+   "lift_lo": 1.661,
+   "lift_hi": 1.816,
+   "no_rescuer_count": 0.473,
+   "lift_nrc_lo": 1.628,
+   "lift_nrc_hi": 1.75,
+   "heuristic": 0.406,
+   "oldest_first": 0.4,
+   "random": 0.28
+  },
+  {
+   "pool": 0.5,
+   "model": 0.443,
+   "lift": 1.583,
+   "lift_lo": 1.526,
+   "lift_hi": 1.636,
+   "no_rescuer_count": 0.43,
+   "lift_nrc_lo": 1.501,
+   "lift_nrc_hi": 1.58,
+   "heuristic": 0.381,
+   "oldest_first": 0.377,
+   "random": 0.28
+  }
+ ],
+ "fairness": [
+  {
+   "group": "dogs",
+   "n": 8132,
+   "long_rate": 0.297,
+   "mean_pred": 0.293,
+   "auc": 0.771,
+   "ece": 0.021,
+   "share_of_long_stayers": 0.575,
+   "share_of_pool": 0.628,
+   "pool_precision": 0.603,
+   "pool_recall": 0.471
+  },
+  {
+   "group": "cats",
+   "n": 6861,
+   "long_rate": 0.26,
+   "mean_pred": 0.257,
+   "auc": 0.775,
+   "ece": 0.01,
+   "share_of_long_stayers": 0.425,
+   "share_of_pool": 0.372,
+   "pool_precision": 0.588,
+   "pool_recall": 0.367
+  },
+  {
+   "group": "Selangor",
+   "n": 8714,
+   "long_rate": 0.247,
+   "mean_pred": 0.247,
+   "auc": 0.778,
+   "ece": 0.017,
+   "share_of_long_stayers": 0.513,
+   "share_of_pool": 0.491,
+   "pool_precision": 0.578,
+   "pool_recall": 0.395
+  },
+  {
+   "group": "Kuala Lumpur",
+   "n": 3845,
+   "long_rate": 0.31,
+   "mean_pred": 0.304,
+   "auc": 0.766,
+   "ece": 0.02,
+   "share_of_long_stayers": 0.284,
+   "share_of_pool": 0.296,
+   "pool_precision": 0.607,
+   "pool_recall": 0.451
+  },
+  {
+   "group": "Pulau Pinang",
+   "n": 843,
+   "long_rate": 0.356,
+   "mean_pred": 0.351,
+   "auc": 0.744,
+   "ece": 0.036,
+   "share_of_long_stayers": 0.071,
+   "share_of_pool": 0.082,
+   "pool_precision": 0.628,
+   "pool_recall": 0.517
+  },
+  {
+   "group": "Johor",
+   "n": 507,
+   "long_rate": 0.26,
+   "mean_pred": 0.272,
+   "auc": 0.755,
+   "ece": 0.033,
+   "share_of_long_stayers": 0.031,
+   "share_of_pool": 0.025,
+   "pool_precision": 0.579,
+   "pool_recall": 0.333
+  },
+  {
+   "group": "Perak",
+   "n": 420,
+   "long_rate": 0.336,
+   "mean_pred": 0.345,
+   "auc": 0.75,
+   "ece": 0.055,
+   "share_of_long_stayers": 0.034,
+   "share_of_pool": 0.036,
+   "pool_precision": 0.587,
+   "pool_recall": 0.454
+  }
+ ],
+ "geo_transfer": [
+  {
+   "held_out": "Selangor",
+   "n_train": 6279,
+   "n_test": 8714,
+   "auc_transfer": 0.768,
+   "auc_groupcv": 0.778,
+   "mean_pred": 0.326,
+   "long_rate": 0.247,
+   "ece": 0.079,
+   "precision_at_20": 0.53
+  },
+  {
+   "held_out": "Kuala Lumpur",
+   "n_train": 11148,
+   "n_test": 3845,
+   "auc_transfer": 0.76,
+   "auc_groupcv": 0.766,
+   "mean_pred": 0.34,
+   "long_rate": 0.31,
+   "ece": 0.032,
+   "precision_at_20": 0.619
+  },
+  {
+   "held_out": "all other states",
+   "n_train": 12559,
+   "n_test": 2434,
+   "auc_transfer": 0.738,
+   "auc_groupcv": 0.745,
+   "mean_pred": 0.308,
+   "long_rate": 0.35,
+   "ece": 0.053,
+   "precision_at_20": 0.65
+  }
+ ],
+ "pilot_sim": [
+  {
+   "policy": "random",
+   "rm_share_to_long_stayers": 0.315,
+   "long_stayers_fully_covered": 5.436,
+   "pets_fully_covered": 19.404,
+   "p10_long_covered": 3.0,
+   "p90_long_covered": 8.0
+  },
+  {
+   "policy": "oldest first",
+   "rm_share_to_long_stayers": 0.459,
+   "long_stayers_fully_covered": 8.266,
+   "pets_fully_covered": 21.774,
+   "p10_long_covered": 6.0,
+   "p90_long_covered": 11.0
+  },
+  {
+   "policy": "heuristic",
+   "rm_share_to_long_stayers": 0.471,
+   "long_stayers_fully_covered": 8.424,
+   "pets_fully_covered": 21.634,
+   "p10_long_covered": 6.0,
+   "p90_long_covered": 11.0
+  },
+  {
+   "policy": "model",
+   "rm_share_to_long_stayers": 0.706,
+   "long_stayers_fully_covered": 8.98,
+   "pets_fully_covered": 12.782,
+   "p10_long_covered": 7.0,
+   "p90_long_covered": 11.0
+  }
+ ]
 }

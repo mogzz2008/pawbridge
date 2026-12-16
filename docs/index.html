@@ -148,11 +148,29 @@
       <li>Every ringgit is capped by the model-set goal. <b>Overflow</b> rolls to the next highest-wait pet still short of its goal; if a pet is adopted early, the donor gets the adoption news and the balance rolls on.</li>
       <li>Safeguards: only paid actions count (no free-click metrics to game), per-card goal caps, sponsor velocity checks, and copy-paste listing detection before a card can take money.</li>
     </ol>
-    <p class="fine">Simulated in this demo: payment processing, payouts and the brand match pool. Real: the model, goals, integrity check, ranking and allocation logic.</p>
+    <p class="fine">Simulated in this demo: payment processing, payouts, the brand pool money and its sponsor. Real: the model, goals, integrity check, ranking and allocation logic.</p>
   </div>
+  <div class="two">
+    <div class="card" id="pool-card">
+      <h3>Brand match pool <span class="muted small">(sandbox, fictional sponsor)</span></h3>
+      <p class="muted">A pet-food brand or vet chain funds a pool. It matches donor gifts 1:1, up to RM150 per pet and never past the model-set goal, but only for pets the model rates at or above this long-wait risk:</p>
+      <div class="chips" id="pool-thr"><button data-v="0.4">40%+</button><button data-v="0.5" class="on">50%+</button><button data-v="0.6">60%+</button></div>
+      <div id="pool-body"></div>
+      <p class="fine">The brand gets a monthly report: pets reached, care-days funded, and how many matched pets were later adopted. No donor data is shared with the brand.</p>
+    </div>
     <div class="card" id="ledger-card">
-    <h3>Demo ledger <span class="muted small">(sandbox gifts made in this browser)</span></h3>
-    <div id="ledger-body"></div>
+      <h3>Demo ledger <span class="muted small">(sandbox gifts made in this browser)</span></h3>
+      <div id="ledger-body"></div>
+    </div>
+  </div>
+  <div class="card" id="pilot-card">
+    <h3>Pilot plan <span class="muted small">(proposed, not yet run)</span></h3>
+    <div class="pilot">
+      <div><b>Who</b><p>2–3 Klang Valley rescuers, about 200 listings over 8 weeks, real gateway in test-then-live mode.</p></div>
+      <div><b>Test</b><p>Half the sponsor cards are ordered by the model, half by newest first (randomised by listing), same goals and copy.</p></div>
+      <div><b>Success if</b><p>≥50% of pool and donor ringgit reaches pets still waiting at day 100 (backtest: <span id="pilot-proj">–</span>); gift conversion ≥10% of checkout opens (M+R mobile benchmark); payment fees ≤7% of funds; under 5% of integrity holds overturned by staff.</p></div>
+      <div><b>Stop if</b><p>Donors in the model arm give less than in the control arm, or shelter staff report goals they disagree with on more than 1 in 10 cards.</p></div>
+    </div>
   </div>
 <div class="card embedcard">
     <h3>Drop-in add-on for any pet page</h3>
@@ -175,6 +193,13 @@
     </div>
     <div class="card"><h3>Calibration</h3><img src="img/calibration.png" alt="Calibration plot: predicted vs observed long-stay rate" loading="lazy"></div>
   </div>
+  <div class="card"><h3>Robustness: lift vs pool size, species, state</h3><img class="wide" src="img/robustness.png" alt="Left: lift over random by pool size with 95% confidence bands, with and without rescuer_count. Middle: reliability by species. Right: share of the 20% pool vs share of long-stayers by state" loading="lazy"></div>
+  <div class="two">
+    <div class="card"><h3>Lift at every pool size</h3><table class="metrics" id="robust"></table>
+      <p class="fine">The 59.7% at a 20% pool is one point on a curve: lift is largest for small pools and narrows as the pool grows, but stays above 1.5× at 50%. rescuer_count may count a rescuer's later listings, so the model without it is shown too. Species: the 20% pool goes 63% to dogs, who are 58% of long-stayers; precision is similar for dogs (60%) and cats (59%).</p></div>
+    <div class="card"><h3>Would it work in a new state?</h3><p class="muted small">Trained with one region (and every rescuer who lists there) held out, then scored on that region.</p><table class="metrics" id="geo"></table>
+      <p class="fine">Ranking transfers (AUC drops by 0.01 or less), but calibration does not: trained elsewhere, the model over-predicts Selangor's long-stay rate (33% vs 25%). A new region should be recalibrated on its first weeks of listings before goals go live.</p></div>
+  </div>
   <div class="two">
     <div class="card"><h3>Who does the money reach?</h3><img src="img/allocation.png" alt="Share of sponsored pets who waited 100+ days by allocation policy" loading="lazy"></div>
     <div class="card">
@@ -184,6 +209,7 @@
         <li>"100+ days" is censored in the data; we assume 150 days for expected-wait and show 120/240-day sensitivity in the notebook.</li>
         <li>Misses cluster in high-volume rescuers' puppies and kittens, where the model is over-confident of a quick adoption.</li>
         <li>Quick-win tips are associations from past listings, not causal effects.</li>
+        <li>Ranking holds in a held-out state, but calibration shifts; recalibrate per region before goals go live.</li>
         <li>The model ranks need; it never decides who deserves care. Shelters can override any goal.</li>
       </ul>
       <p><a class="btn ghost" href="https://github.com/mogzz2008/pawbridge" target="_blank" rel="noopener">Code &amp; notebook on GitHub</a></p>
@@ -210,6 +236,7 @@
           <div class="chips amounts" id="m-amounts"><button data-v="10">RM10</button><button data-v="30" class="on">RM30</button><button data-v="50">RM50</button><button data-v="90">RM90</button></div>
           <div class="chips" id="m-freq"><button data-v="monthly" class="on">Monthly</button><button data-v="once">One-off</button></div>
           <p class="small" id="m-days"></p>
+          <p class="match" id="m-match"></p>
           <button class="btn primary big" id="m-sponsor">Sponsor (sandbox)</button>
         </div>
         <div id="step-pay" class="hidden">
