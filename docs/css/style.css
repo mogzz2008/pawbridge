@@ -108,3 +108,5 @@ footer{text-align:center;padding:40px 20px 60px;color:var(--muted);font-size:13p
 .pulse{animation:pulse 1s}
 @media (max-width:900px){.hero,.studio,.two,.m-grid{grid-template-columns:1fr}.hero-art{height:360px}.quiz{grid-template-columns:1fr}.flow-steps{grid-template-columns:1fr 1fr}.nav nav{display:none}.stats{grid-template-columns:1fr}.result{position:static}.m-photo img{min-height:240px;border-radius:24px 24px 0 0}.form .row{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pet h4 .newtag{font-size:12px;background:#fff0c2;color:#7a5600;border-radius:999px;padding:2px 8px;vertical-align:middle;font-family:Nunito}

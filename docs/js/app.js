@@ -74,12 +74,12 @@ function initQuiz() {
   $("#lambda").addEventListener("input", (e) => { S.prefs.lambda = e.target.value / 100; renderGrid(); });
 }
 function renderGrid() {
-  const ranked = S.pets.map((p) => ({ p, r: score(p) })).filter((x) => x.r).sort((a, b) => b.r.s - a.r.s).slice(0, 12);
+  const ranked = S.pets.map((p) => ({ p, r: score(p) })).filter((x) => x.r).sort((a, b) => (b.p.mine ? 1 : 0) - (a.p.mine ? 1 : 0) || b.r.s - a.r.s).slice(0, 12);
   $("#results-sub").textContent = ranked.length + " of " + S.pets.length + " pets · ranked on-device";
   $("#grid").innerHTML = ranked.map(({ p, r }, i) => {
     const b = riskBand(p.p_long), f = funded(p);
     return '<article class="pet" tabindex="0" data-id="' + esc(p.id) + '" style="--d:' + (i * 0.04) + 's"><div class="ph"><img loading="lazy" src="' + (p.mine ? "img/paw.svg" : "img/pets/" + esc(p.id) + ".jpg") + '" alt="' + esc(p.name) + '"><span class="tag ' + b.key + '">' + pct(p.p_long) + " · " + b.label + '</span><span class="rank">#' + (i + 1) + "</span></div>" +
-      '<div class="bd"><h4>' + esc(p.name) + (p.mine ? " <small>· new</small>" : "") + '</h4><div class="meta">' + esc(p.breed) + " · " + AGE_TXT(p.age) + " · " + esc(p.stateName) + '</div><div class="why">' + r.why.map((w) => "<span>" + esc(w) + "</span>").join("") + "</div>" +
+      '<div class="bd"><h4>' + esc(p.name) + (p.mine ? " <small class=newtag>your new card</small>" : "") + '</h4><div class="meta">' + esc(p.breed) + " · " + AGE_TXT(p.age) + " · " + esc(p.stateName) + '</div><div class="why">' + r.why.map((w) => "<span>" + esc(w) + "</span>").join("") + "</div>" +
       '<div class="goalbar"><div class="fill" data-w="' + (100 * f / p.goal).toFixed(1) + '"></div></div><div class="gl"><span>' + rm(f) + " of " + rm(p.goal) + "</span><span>~" + Math.round(p.exp_days) + " days expected wait</span></div></div></article>";
   }).join("");
   requestAnimationFrame(() => $$("#grid .fill").forEach((el) => (el.style.width = el.dataset.w + "%")));
