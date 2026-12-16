@@ -60,7 +60,7 @@ function score(p) {
   if (pr.age !== "any") { fit *= band === pr.age ? 1 : 0.35; if (band === pr.age) why.push(pr.age === "baby" ? (p.type === 1 ? "Puppy" : "Kitten") : pr.age === "young" ? "Young" : "Adult"); }
   if (pr.traits.size) { const th = traitHits(p); let hit = 0; for (const t of pr.traits) if (th[t]) { hit++; why.push(t === "kids" ? "Good with kids" : t[0].toUpperCase() + t.slice(1)); } fit *= 0.45 + 0.55 * (hit / pr.traits.size); }
   const need = Math.min(1, p.p_long / 0.8), gap = 1 - funded(p) / p.goal;
-  const s = Math.pow(fit, 1 - pr.lambda * 0.6) * Math.pow(0.15 + need, pr.lambda * 1.6) * (0.6 + 0.4 * gap);
+  const s = Math.pow(fit, 1 - pr.lambda) * Math.pow(0.15 + need, pr.lambda * 1.6) * (0.6 + 0.4 * gap);
   if (p.p_long >= 0.5) why.push("Long wait likely"); if (gap > 0.7) why.push("Barely funded");
   return { s, why: why.slice(0, 4) };
 }

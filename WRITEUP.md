@@ -18,7 +18,7 @@ We compared three ideas. *Donation-impact prediction* needs donation logs that s
 ## How data science does the work
 **Long-stay model.** LightGBM multiclass on AdoptionSpeed (5 classes), using listing-time features a browser can compute: age, breed, colour, size, health and vet status, fee, photo and video counts, description length, name, and the rescuer's listing count, plus a TF-IDF logistic "text score" from the description. Its probabilities drive three product decisions:
 - **Ranking:** P(100+ days) is the need weight in matching and allocation.
-- **Goals:** expected days in care = Σ p(class) × class mid-point (0.5, 4, 19, 60, 150 days). Goal = min(6 months, expected days / 30) × monthly care rate, plus RM150 if unvaccinated and RM70 (dog) / RM30 (cat) if not neutered. Because the model sets the goal, a rescuer cannot inflate the ask.
+- **Goals:** expected days in care = Σ p(class) × class mid-point (0.5, 4, 19, 60, 150 days). Goal = min(6 months, expected days / 30) × monthly care rate (RM90 dog, RM50 cat), plus RM150 if unvaccinated and RM70 (dog) / RM30 (cat) if not neutered. Because the model sets the goal, a rescuer cannot inflate the ask.
 - **Overflow:** when a gift exceeds a pet's remaining goal, the extra rolls to the next highest-wait pet still short of its goal.
 
 **Integrity check.** A 64-bit SimHash over word 3-shingles (FNV-1a) compares a new description with 10,237 existing ones. A near-duplicate (Hamming ≤ 6) holds the card for manual review. Copied listings are a common pattern in donation scams.
@@ -40,7 +40,7 @@ All scores use **5-fold GroupKFold by RescuerID**, so a rescuer never appears in
 - Ablations: without rescuer count AUC is 0.757; without the text score 0.772; without breed/state/colour 0.763.
 - **Does the money reach the right pets?** If a pool covers 20% of pets, **59.7%** of model-picked pets truly waited 100+ days, versus 28.0% random, 39.9% oldest-first and 41.1% rule of thumb: 2.1× random.
 - SimHash at Hamming ≤ 6: precision 0.895, recall 0.649 against TF-IDF cosine ≥ 0.9. 17 near-duplicate pairs came from different rescuers.
-- **Error analysis:** the weakest slices are pets aged 4–12 months (AUC 0.725) and one-off rescuers (0.727). Missed long-stayers are mostly young animals (63% ≤ 3 months) from high-volume rescuers, where the model is too confident of a quick adoption. Goals are therefore capped rather than zeroed for "easy" pets.
+- **Error analysis:** the weakest slices are pets aged 4–12 months (AUC 0.725) and one-off rescuers (0.727). Missed long-stayers are mostly young animals (63% ≤ 3 months) from high-volume rescuers, where the model is too confident of a quick adoption. Because of this, a low predicted risk lowers a goal but never removes it: every pet keeps a goal of at least its vet gaps plus its expected care.
 - **Browser parity:** 10 unit tests confirm the JavaScript tree evaluator, TF-IDF score, feature builder and SimHash match Python on 1,000 listings.
 
 ## Who pays, and how money reaches shelters
@@ -62,6 +62,8 @@ Hosting is static and free (GitHub Pages), and inference runs on the visitor's d
 | High (25% × 14%, RM50) | 35 | RM1,750 | RM88 | RM1,662 |
 
 Conversion is anchored to M+R Benchmarks 2024 (main donation pages convert 12% overall, 10% on mobile). Bandwidth is about 4.7 GB per 1,000 users, within the 100 GB/month free allowance. Even in the low case, costs are about 6% of funds raised, which suits the Budget Deployment award.
+
+**Production note.** GitHub Pages hosts this non-commercial demo. A live deployment that takes real donations should move to Cloudflare Pages' free tier (static assets, no bandwidth cap) or PetFinder.my's own CDN; either keeps hosting at RM0.
 
 ## Limits and next steps
 The model was trained on 2019 listings, so it should be retrained quarterly. "100+ days" is censored, so we assume 150 days and show 120/240-day sensitivity (median goal RM235–285). Quick-win tips are associations, not causal effects. Shelters can override any goal. Next: connect a real shelter gateway in sandbox mode and measure conversion with a live A/B test against a plain donate button.
