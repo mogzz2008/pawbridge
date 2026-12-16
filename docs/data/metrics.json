@@ -1,0 +1,369 @@
+{
+ "results": [
+  {
+   "model": "B0 prior",
+   "logloss": 1.4673,
+   "auc_long": 0.5,
+   "brier_long": 0.202,
+   "qwk_argmax": -0.0297,
+   "qwk_rank": null
+  },
+  {
+   "model": "B1 heuristic (rank only)",
+   "logloss": null,
+   "auc_long": 0.6561,
+   "brier_long": null,
+   "qwk_argmax": null,
+   "qwk_rank": null
+  },
+  {
+   "model": "B2 logistic (base feats)",
+   "logloss": 1.4147,
+   "auc_long": 0.6628,
+   "brier_long": 0.1885,
+   "qwk_argmax": 0.1652,
+   "qwk_rank": 0.2104
+  },
+  {
+   "model": "B3 text-only TF-IDF LR",
+   "logloss": null,
+   "auc_long": 0.6366,
+   "brier_long": null,
+   "qwk_argmax": null,
+   "qwk_rank": null
+  },
+  {
+   "model": "M1 LightGBM + text (deployed)",
+   "logloss": 1.3552,
+   "auc_long": 0.7733,
+   "brier_long": 0.1628,
+   "qwk_argmax": 0.3417,
+   "qwk_rank": 0.3912
+  }
+ ],
+ "ece_long": 0.01563992086062283,
+ "auc_ci": [
+  0.7563232131140294,
+  0.7906335698856025
+ ],
+ "auc_ci_b2": [
+  0.6349700678395862,
+  0.6968919962516302
+ ],
+ "auc_delta_ci": [
+  0.08627220212821339,
+  0.13270665819581443
+ ],
+ "leakage": [
+  {
+   "split": "GroupKFold(rescuer)",
+   "auc_long": 0.7733,
+   "qwk_argmax": 0.3417,
+   "qwk_rank": 0.3912
+  },
+  {
+   "split": "random KFold",
+   "auc_long": 0.8213,
+   "qwk_argmax": 0.3945,
+   "qwk_rank": 0.449
+  }
+ ],
+ "ablation": [
+  {
+   "variant": "full model",
+   "auc_long": 0.7733,
+   "qwk_rank": 0.3912
+  },
+  {
+   "variant": "- rescuer_count",
+   "auc_long": 0.7571,
+   "qwk_rank": 0.3844
+  },
+  {
+   "variant": "- text score",
+   "auc_long": 0.7721,
+   "qwk_rank": 0.3877
+  },
+  {
+   "variant": "- breed/state/colour categoricals",
+   "auc_long": 0.7625,
+   "qwk_rank": 0.3602
+  }
+ ],
+ "slices": [
+  {
+   "slice": "dogs",
+   "n": 8132,
+   "long_rate": 0.297,
+   "auc": 0.771,
+   "mean_pred": 0.293
+  },
+  {
+   "slice": "cats",
+   "n": 6861,
+   "long_rate": 0.26,
+   "auc": 0.775,
+   "mean_pred": 0.257
+  },
+  {
+   "slice": "age <=3 mo",
+   "n": 7952,
+   "long_rate": 0.185,
+   "auc": 0.759,
+   "mean_pred": 0.187
+  },
+  {
+   "slice": "age 4-12 mo",
+   "n": 4259,
+   "long_rate": 0.381,
+   "auc": 0.725,
+   "mean_pred": 0.371
+  },
+  {
+   "slice": "age >12 mo",
+   "n": 2782,
+   "long_rate": 0.398,
+   "auc": 0.74,
+   "mean_pred": 0.387
+  },
+  {
+   "slice": "0 photos",
+   "n": 341,
+   "long_rate": 0.625,
+   "auc": 0.726,
+   "mean_pred": 0.6
+  },
+  {
+   "slice": "1-2 photos",
+   "n": 5593,
+   "long_rate": 0.315,
+   "auc": 0.748,
+   "mean_pred": 0.311
+  },
+  {
+   "slice": "3+ photos",
+   "n": 9059,
+   "long_rate": 0.245,
+   "auc": 0.779,
+   "mean_pred": 0.244
+  },
+  {
+   "slice": "one-off rescuer (1 listing)",
+   "n": 3783,
+   "long_rate": 0.437,
+   "auc": 0.727,
+   "mean_pred": 0.435
+  },
+  {
+   "slice": "small rescuer (2-10)",
+   "n": 5478,
+   "long_rate": 0.279,
+   "auc": 0.743,
+   "mean_pred": 0.278
+  },
+  {
+   "slice": "large rescuer (>10)",
+   "n": 5732,
+   "long_rate": 0.177,
+   "auc": 0.765,
+   "mean_pred": 0.171
+  },
+  {
+   "slice": "Selangor",
+   "n": 8714,
+   "long_rate": 0.247,
+   "auc": 0.778,
+   "mean_pred": 0.247
+  },
+  {
+   "slice": "Kuala Lumpur",
+   "n": 3845,
+   "long_rate": 0.31,
+   "auc": 0.766,
+   "mean_pred": 0.304
+  },
+  {
+   "slice": "other states",
+   "n": 2434,
+   "long_rate": 0.35,
+   "auc": 0.745,
+   "mean_pred": 0.339
+  },
+  {
+   "slice": "short description (<20 words)",
+   "n": 3744,
+   "long_rate": 0.316,
+   "auc": 0.779,
+   "mean_pred": 0.309
+  }
+ ],
+ "allocation": [
+  {
+   "policy": "random",
+   "precision_long": 0.28,
+   "share_care_days": 0.2,
+   "recall_long": 0.2
+  },
+  {
+   "policy": "heuristic",
+   "precision_long": 0.411,
+   "share_care_days": 0.257,
+   "recall_long": 0.293
+  },
+  {
+   "policy": "oldest first",
+   "precision_long": 0.399,
+   "share_care_days": 0.25,
+   "recall_long": 0.285
+  },
+  {
+   "policy": "B2 logistic",
+   "precision_long": 0.451,
+   "share_care_days": 0.273,
+   "recall_long": 0.322
+  },
+  {
+   "policy": "M1 model P(long)",
+   "precision_long": 0.597,
+   "share_care_days": 0.334,
+   "recall_long": 0.427
+  },
+  {
+   "policy": "M1 expected days",
+   "precision_long": 0.598,
+   "share_care_days": 0.335,
+   "recall_long": 0.427
+  }
+ ],
+ "simhash": [
+  {
+   "hamming_le": 3,
+   "predicted_pairs": 906,
+   "precision": 0.991,
+   "recall": 0.455
+  },
+  {
+   "hamming_le": 6,
+   "predicted_pairs": 1432,
+   "precision": 0.895,
+   "recall": 0.649
+  },
+  {
+   "hamming_le": 10,
+   "predicted_pairs": 2415,
+   "precision": 0.722,
+   "recall": 0.883
+  },
+  {
+   "hamming_le": 14,
+   "predicted_pairs": 3442,
+   "precision": 0.558,
+   "recall": 0.972
+  }
+ ],
+ "near_dup_true_pairs": 1974,
+ "cross_rescuer_pairs": 17,
+ "econ": [
+  {
+   "scenario": "low",
+   "reach_checkout": 0.08,
+   "page_conversion": 0.1,
+   "avg_gift_rm": 30,
+   "donors": 8.0,
+   "gross_rm": 240,
+   "payment_fees_rm": 15.2,
+   "hosting_rm": 0.0,
+   "inference_rm": 0.0,
+   "bandwidth_gb": 4.69,
+   "net_to_shelters_rm": 225,
+   "cost_share": 0.063
+  },
+  {
+   "scenario": "base",
+   "reach_checkout": 0.15,
+   "page_conversion": 0.12,
+   "avg_gift_rm": 40,
+   "donors": 18.0,
+   "gross_rm": 720,
+   "payment_fees_rm": 39.6,
+   "hosting_rm": 0.0,
+   "inference_rm": 0.0,
+   "bandwidth_gb": 4.69,
+   "net_to_shelters_rm": 680,
+   "cost_share": 0.055
+  },
+  {
+   "scenario": "high",
+   "reach_checkout": 0.25,
+   "page_conversion": 0.14,
+   "avg_gift_rm": 50,
+   "donors": 35.0,
+   "gross_rm": 1750,
+   "payment_fees_rm": 87.5,
+   "hosting_rm": 0.0,
+   "inference_rm": 0.0,
+   "bandwidth_gb": 4.69,
+   "net_to_shelters_rm": 1662,
+   "cost_share": 0.05
+  }
+ ],
+ "base_rate": 0.2799306342960048,
+ "n": 14993,
+ "n_rescuers": 5595,
+ "calibration": {
+  "mid": [
+   0.05469273120295828,
+   0.14726141751653554,
+   0.24814890583604055,
+   0.34839760408524306,
+   0.44729409524484187,
+   0.5476796415408626,
+   0.6477169176544866,
+   0.7437757503525388,
+   0.8400825728412185,
+   0.9148170871370075
+  ],
+  "obs": [
+   0.07366189719130896,
+   0.15277347381468856,
+   0.26149176062445795,
+   0.3611604499703967,
+   0.43004418262150224,
+   0.5223171889838556,
+   0.6282352941176471,
+   0.718503937007874,
+   0.8,
+   0.6956521739130435
+  ],
+  "n": [
+   3774,
+   3227,
+   2306,
+   1689,
+   1358,
+   1053,
+   850,
+   508,
+   205,
+   23
+  ]
+ },
+ "importance": {
+  "rescuer_count": 0.1553,
+  "Age": 0.1213,
+  "text_score": 0.1101,
+  "Breed1": 0.1051,
+  "desc_len": 0.0759,
+  "PhotoAmt": 0.0641,
+  "desc_words": 0.0582,
+  "name_len": 0.0402,
+  "Breed2": 0.0338,
+  "Sterilized": 0.0332,
+  "State": 0.0303,
+  "Color2": 0.0205,
+  "Fee": 0.0195,
+  "Quantity": 0.0192,
+  "Color1": 0.0176
+ },
+ "goal_median": 245.0
+}

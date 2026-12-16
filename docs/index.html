@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PawBridge — sponsor the wait</title>
+<meta name="description" content="PawBridge routes sponsorships to rescue pets most likely to wait 100+ days for adoption, with a model that runs entirely in your browser.">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="PawBridge — sponsor the wait">
+<meta property="og:description" content="An in-browser model finds the pets who will wait longest, sets an honest care budget, and turns RM30 into care-days.">
+<meta property="og:image" content="img/cover.jpg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="brand" href="#top"><span class="logo">🐾</span> PawBridge</a>
+  <nav>
+    <a href="#match">Sponsor</a><a href="#studio">Rescuer studio</a><a href="#impact">Impact &amp; costs</a><a href="#how">How it works</a>
+  </nav>
+  <span class="pill demo" title="No real money moves in this demo">Sandbox · payments simulated</span>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="hero-copy">
+    <p class="kicker">For PetFinder.my, shelters &amp; rescuers</p>
+    <h1>Sponsor <span class="grad">the wait.</span></h1>
+    <p class="lead">Some rescues are adopted in a day. Others wait <b>100+ days</b>, and every one of those days costs food, shelter and vet care. PawBridge's model runs <b>in your browser</b>, spots the pets most likely to wait, sets an honest care budget, and turns your RM30 into care-days.</p>
+    <div class="cta-row">
+      <a class="btn primary big" href="#match" id="cta-match">Find a pet to sponsor</a>
+      <a class="btn ghost big" href="#studio" id="cta-studio">I'm a rescuer</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stat-days" data-count="0">0</b><span>care-days funded (demo ledger)</span></div>
+      <div class="stat"><b id="stat-precision">2.1×</b><span>more sponsor money reaches 100+ day waiters vs. random*</span></div>
+      <div class="stat"><b>RM0</b><span>server &amp; inference cost: static site, in-browser model</span></div>
+    </div>
+    <p class="fine">*Out-of-fold backtest on 14,993 PetFinder.my listings, rescuer-grouped validation. <a href="#how">See validation</a>.</p>
+  </div>
+  <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+</section>
+
+<section id="match" class="panel">
+  <div class="section-head">
+    <p class="kicker">Step 1 · Donors</p>
+    <h2>Match with a pet who needs you most</h2>
+    <p>Tell us what melts your heart. We rank pets by how well they fit you <i>and</i> how long the model expects them to wait.</p>
+  </div>
+  <div class="quiz" id="quiz">
+    <div class="q"><label>I love</label><div class="chips" data-key="species"><button data-v="any" class="on">Both</button><button data-v="1">Dogs</button><button data-v="2">Cats</button></div></div>
+    <div class="q"><label>Age</label><div class="chips" data-key="age"><button data-v="any" class="on">Any</button><button data-v="baby">Puppy/kitten</button><button data-v="young">Young</button><button data-v="adult">Adult &amp; senior</button></div></div>
+    <div class="q"><label>Personality</label><div class="chips multi" data-key="traits"><button data-v="playful">Playful</button><button data-v="calm">Calm</button><button data-v="kids">Good with kids</button><button data-v="shy">Shy but sweet</button><button data-v="smart">Smart</button></div></div>
+    <div class="q wide"><label for="lambda">Prioritise</label>
+      <div class="slider-row"><span>Best personal fit</span><input type="range" id="lambda" min="0" max="100" value="70"><span>Longest expected wait</span></div></div>
+  </div>
+  <div class="results-head"><h3 id="results-title">Your matches</h3><span class="muted" id="results-sub"></span></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="studio" class="panel alt">
+  <div class="section-head">
+    <p class="kicker">Step 2 · Rescuers</p>
+    <h2>Rescuer studio: list a pet, get a fair funding goal in seconds</h2>
+    <p>Enter any listing. The model predicts the wait, sets a capped care budget you can't inflate, shows what would shorten the wait, and checks the description against 9,000+ existing listings for copy-paste scams. Nothing leaves your browser.</p>
+  </div>
+  <div class="examples">Try: <button class="btn tiny" data-ex="senior">Senior dog, 1 photo</button><button class="btn tiny" data-ex="kitten">Healthy kitten, 6 photos</button><button class="btn tiny" data-ex="scam">Copy-pasted listing</button><button class="btn tiny" data-ex="empty">Blank form</button></div>
+  <div class="studio">
+    <form id="form" class="card form" autocomplete="off" onsubmit="return false">
+      <div class="row">
+        <label>Species<select name="Type"><option value="1">Dog</option><option value="2">Cat</option></select></label>
+        <label>Name<input name="Name" maxlength="40" placeholder="e.g. Kopi"></label>
+        <label>Age (months)<input name="Age" type="number" min="0" max="255" value="3"></label>
+      </div>
+      <div class="row">
+        <label>Primary breed<select name="Breed1" id="breed1"></select></label>
+        <label>Gender<select name="Gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Mixed group</option></select></label>
+        <label>Size when grown<select name="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></label>
+      </div>
+      <div class="row">
+        <label>Main colour<select name="Color1" id="color1"></select></label>
+        <label>Second colour<select name="Color2" id="color2"></select></label>
+        <label>Fur<select name="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></label>
+      </div>
+      <div class="row">
+        <label>Vaccinated<select name="Vaccinated"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></label>
+        <label>Dewormed<select name="Dewormed"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></label>
+        <label>Spayed/neutered<select name="Sterilized"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></label>
+      </div>
+      <div class="row">
+        <label>Health<select name="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></label>
+        <label>Pets in listing<input name="Quantity" type="number" min="1" max="20" value="1"></label>
+        <label>Adoption fee (RM)<input name="Fee" type="number" min="0" max="3000" value="0"></label>
+      </div>
+      <div class="row">
+        <label>State<select name="State" id="state"></select></label>
+        <label>Photos<input name="PhotoAmt" type="number" min="0" max="30" value="2"></label>
+        <label>Your past listings<input name="rescuer_count" type="number" min="1" max="500" value="1" title="How many pets you've listed before (PetFinder.my knows this for verified rescuers)"></label>
+      </div>
+      <label class="full">Description<textarea name="Description" rows="5" maxlength="6000" placeholder="Tell adopters about personality, health and history..."></textarea></label>
+      <input type="hidden" name="VideoAmt" value="0"><input type="hidden" name="Breed2" value="0">
+    </form>
+    <div class="card result" id="result" aria-live="polite">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 200 120" class="gauge"><path d="M20 110 A80 80 0 0 1 180 110" class="g-bg"/><path d="M20 110 A80 80 0 0 1 180 110" class="g-fg" id="g-fg"/></svg>
+        <div class="gauge-num"><b id="r-p">–</b><span>chance of waiting 100+ days</span></div>
+      </div>
+      <div class="r-band" id="r-band">–</div>
+      <div class="dist" id="r-dist"></div>
+      <div class="r-row"><div><span class="muted">Expected wait</span><b id="r-days">–</b></div><div><span class="muted">Funding goal (model-set)</span><b id="r-goal">–</b></div></div>
+      <div class="goal-break" id="r-break"></div>
+      <h4>What moves the needle</h4>
+      <div id="r-drivers" class="drivers"></div>
+      <h4>Quick wins <span class="muted small">(associations in past listings, not guarantees)</span></h4>
+      <div id="r-wins" class="wins"></div>
+      <h4>Listing integrity</h4>
+      <div id="r-integrity" class="integrity muted">Write a description (25+ words) to run the copy-paste check.</div>
+      <button class="btn primary" id="publish">Publish sponsor card</button>
+      <div id="embed-box" class="embed hidden"></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="panel">
+  <div class="section-head">
+    <p class="kicker">Step 3 · Shelters &amp; PetFinder.my</p>
+    <h2>Where the money goes, and what it costs to run</h2>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h3>Sponsor-pool allocator (backtest)</h3>
+      <p class="muted">A pool can cover <b id="pool-frac-l">20%</b> of listed pets. Who should get it? Measured on 14,993 real listings the model never trained on (out-of-fold).</p>
+      <input type="range" id="pool-frac" min="5" max="60" step="5" value="20">
+      <div id="alloc-bars" class="alloc"></div>
+    </div>
+    <div class="card">
+      <h3>Cost vs. funds per 1,000 active users / month</h3>
+      <div class="chips" id="scen"><button data-v="low">Low</button><button data-v="base" class="on">Base</button><button data-v="high">High</button></div>
+      <table class="econ" id="econ"></table>
+      <p class="fine">Conversion anchored to M+R Benchmarks 2024 (main donation page converts 12% overall, 10% on mobile); we assume only 8–25% of active users ever open checkout. Fees: Stripe Malaysia 3% + RM1.00 per domestic card payment. Hosting: GitHub/Cloudflare Pages free tier; model runs on the visitor's device.</p>
+    </div>
+  </div>
+  <div class="card flow">
+    <h3>Who pays, and how money reaches shelters</h3>
+    <ol class="flow-steps">
+      <li><b>Donors</b> sponsor a pet monthly (RM10–90) or one-off. <b>Brand sponsors</b> (pet food, vets, insurers) can fund a <i>match pool</i> that doubles gifts to high-wait pets.</li>
+      <li>Checkout runs on the <b>shelter's own payment-gateway account</b> (FPX / card / DuitNow via Stripe, Billplz or PetFinder.my's existing donation rails). PawBridge never holds money.</li>
+      <li>Every ringgit is capped by the model-set goal. <b>Overflow</b> rolls to the next highest-wait pet in the same shelter; if a pet is adopted early, the donor gets the adoption news and the balance rolls on.</li>
+      <li>Safeguards: only paid actions count (no free-click metrics to game), per-card goal caps, sponsor velocity checks, and copy-paste listing detection before a card can take money.</li>
+    </ol>
+    <p class="fine">Simulated in this demo: payment processing, payouts and the brand match pool. Real: the model, goals, integrity check, ranking and allocation logic.</p>
+  </div>
+  <div class="card embedcard">
+    <h3>Drop-in add-on for any pet page</h3>
+    <p class="muted">One script tag adds a live "Sponsor the wait" card to an existing listing page. <a href="widget.html" target="_blank" rel="noopener">See it on a test page →</a></p>
+    <pre><code>&lt;div data-pawbridge='{"Type":1,"Age":24,"PhotoAmt":1,"Sterilized":2}'&gt;&lt;/div&gt;
+&lt;script type="module" src="https://mogzz2008.github.io/pawbridge/js/embed.js"&gt;&lt;/script&gt;</code></pre>
+  </div>
+</section>
+
+<section id="how" class="panel alt">
+  <div class="section-head">
+    <p class="kicker">Model card</p>
+    <h2>How it works, and how we checked it</h2>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h3>Validation (5-fold, grouped by rescuer)</h3>
+      <table class="metrics" id="metrics"></table>
+      <p class="fine" id="metrics-note"></p>
+    </div>
+    <div class="card"><h3>Calibration</h3><img src="img/calibration.png" alt="Calibration plot: predicted vs observed long-stay rate" loading="lazy"></div>
+  </div>
+  <div class="two">
+    <div class="card"><h3>Who does the money reach?</h3><img src="img/allocation.png" alt="Share of sponsored pets who waited 100+ days by allocation policy" loading="lazy"></div>
+    <div class="card">
+      <h3>Limits we're honest about</h3>
+      <ul class="limits">
+        <li>Trained on PetFinder.my's 2019 starter data; adoption patterns drift, so retrain quarterly on new listings.</li>
+        <li>"100+ days" is censored in the data; we assume 150 days for expected-wait and show 120/240-day sensitivity in the notebook.</li>
+        <li>Misses cluster in high-volume rescuers' puppies and kittens, where the model is over-confident of a quick adoption.</li>
+        <li>Quick-win tips are associations from past listings, not causal effects.</li>
+        <li>The model ranks need; it never decides who deserves care. Shelters can override any goal.</li>
+      </ul>
+      <p><a class="btn ghost" href="https://github.com/mogzz2008/pawbridge" target="_blank" rel="noopener">Code &amp; notebook on GitHub</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-name">
+  <div class="sheet">
+    <button class="x" id="m-close" aria-label="Close">×</button>
+    <div class="m-grid">
+      <div class="m-photo"><img id="m-img" alt=""></div>
+      <div class="m-body">
+        <h3 id="m-name"></h3>
+        <p class="muted" id="m-meta"></p>
+        <div class="r-band" id="m-band"></div>
+        <div class="dist" id="m-dist"></div>
+        <p class="m-desc" id="m-desc"></p>
+        <div class="goalbar"><div class="fill" id="m-fill"></div></div>
+        <p class="small" id="m-goal"></p>
+        <div class="goal-break" id="m-break"></div>
+        <div id="step-amount">
+          <div class="chips amounts" id="m-amounts"><button data-v="10">RM10</button><button data-v="30" class="on">RM30</button><button data-v="50">RM50</button><button data-v="90">RM90</button></div>
+          <div class="chips" id="m-freq"><button data-v="monthly" class="on">Monthly</button><button data-v="once">One-off</button></div>
+          <p class="small" id="m-days"></p>
+          <button class="btn primary big" id="m-sponsor">Sponsor (sandbox)</button>
+        </div>
+        <div id="step-pay" class="hidden">
+          <p class="small muted">Sandbox checkout: no real charge. In production this opens the shelter's gateway.</p>
+          <div class="chips" id="m-method"><button data-v="FPX" class="on">FPX online banking</button><button data-v="Card">Card</button><button data-v="DuitNow">DuitNow QR</button></div>
+          <div class="hold hidden" id="m-hold"><p class="small">Lots of sponsorships in a minute. Hold the button to confirm you're human.</p><button class="btn ghost" id="m-holdbtn">Hold to confirm</button></div>
+          <button class="btn primary big" id="m-pay">Pay RM30 (simulated)</button>
+        </div>
+        <div id="step-done" class="hidden">
+          <div class="thanks">🎉 <b>Thank you!</b> <span id="m-thanks"></span></div>
+          <pre class="receipt" id="m-receipt"></pre>
+          <button class="btn ghost" id="m-another">Sponsor another pet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>PawBridge · MIT-licensed code, CC BY 4.0 docs · Built for the Kaggle "PetFinder.my – AI Fur Good" hackathon by team Hoque. Not affiliated with PetFinder.my; demo uses only the public starter dataset (no scraping) and simulated payments.</p>
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
