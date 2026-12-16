@@ -145,12 +145,16 @@
     <ol class="flow-steps">
       <li><b>Donors</b> sponsor a pet monthly (RM10–90) or one-off. <b>Brand sponsors</b> (pet food, vets, insurers) can fund a <i>match pool</i> that doubles gifts to high-wait pets.</li>
       <li>Checkout runs on the <b>shelter's own payment-gateway account</b> (FPX / card / DuitNow via Stripe, Billplz or PetFinder.my's existing donation rails). PawBridge never holds money.</li>
-      <li>Every ringgit is capped by the model-set goal. <b>Overflow</b> rolls to the next highest-wait pet in the same shelter; if a pet is adopted early, the donor gets the adoption news and the balance rolls on.</li>
+      <li>Every ringgit is capped by the model-set goal. <b>Overflow</b> rolls to the next highest-wait pet still short of its goal; if a pet is adopted early, the donor gets the adoption news and the balance rolls on.</li>
       <li>Safeguards: only paid actions count (no free-click metrics to game), per-card goal caps, sponsor velocity checks, and copy-paste listing detection before a card can take money.</li>
     </ol>
     <p class="fine">Simulated in this demo: payment processing, payouts and the brand match pool. Real: the model, goals, integrity check, ranking and allocation logic.</p>
   </div>
-  <div class="card embedcard">
+    <div class="card" id="ledger-card">
+    <h3>Demo ledger <span class="muted small">(sandbox gifts made in this browser)</span></h3>
+    <div id="ledger-body"></div>
+  </div>
+<div class="card embedcard">
     <h3>Drop-in add-on for any pet page</h3>
     <p class="muted">One script tag adds a live "Sponsor the wait" card to an existing listing page. <a href="widget.html" target="_blank" rel="noopener">See it on a test page →</a></p>
     <pre><code>&lt;div data-pawbridge='{"Type":1,"Age":24,"PhotoAmt":1,"Sterilized":2}'&gt;&lt;/div&gt;

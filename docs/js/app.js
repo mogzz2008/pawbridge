@@ -34,7 +34,7 @@ async function boot() {
   heroArt(); animateCount($("#stat-days"), careDaysTotal());
   const a = metrics.allocation.find((x) => x.policy === "M1 model P(long)"), r0 = metrics.allocation.find((x) => x.policy === "random");
   $("#stat-precision").textContent = (a.precision_long / r0.precision_long).toFixed(1) + "×";
-  initQuiz(); renderGrid(); initStudio(); initImpact(); renderMetrics(); initModal();
+  initQuiz(); renderGrid(); initStudio(); initImpact(); renderMetrics(); initModal(); renderLedger();
   document.body.dataset.ready = "1";
 }
 
@@ -60,7 +60,7 @@ function score(p) {
   if (pr.age !== "any") { fit *= band === pr.age ? 1 : 0.35; if (band === pr.age) why.push(pr.age === "baby" ? (p.type === 1 ? "Puppy" : "Kitten") : pr.age === "young" ? "Young" : "Adult"); }
   if (pr.traits.size) { const th = traitHits(p); let hit = 0; for (const t of pr.traits) if (th[t]) { hit++; why.push(t === "kids" ? "Good with kids" : t[0].toUpperCase() + t.slice(1)); } fit *= 0.45 + 0.55 * (hit / pr.traits.size); }
   const need = Math.min(1, p.p_long / 0.8), gap = 1 - funded(p) / p.goal;
-  const s = Math.pow(fit, 1 - pr.lambda) * Math.pow(0.15 + need, pr.lambda * 1.6) * (0.6 + 0.4 * gap);
+  const s = Math.pow(fit, 1 - pr.lambda) * Math.pow(0.15 + need, pr.lambda * 1.6) * (0.9 + 0.1 * gap);
   if (p.p_long >= 0.5) why.push("Long wait likely"); if (gap > 0.7) why.push("Barely funded");
   return { s, why: why.slice(0, 4) };
 }
@@ -145,7 +145,7 @@ function pay() {
     const perDay = p.type === 2 ? 50 / 30 : 3;
     $("#m-thanks").innerHTML = esc(p.name) + " just got <b>" + Math.round(toPet / perDay) + " care-days</b>" + (next ? ", and " + rm(overflow) + " overflowed to <b>" + esc(next.name) + "</b> (next-longest expected wait)" : "") + ".";
     $("#m-receipt").textContent = ["SANDBOX RECEIPT (no real charge)", "Txn        " + txn, "Method     " + S.method + " · " + (S.freq === "monthly" ? "monthly" : "one-off"), "Gift       " + rm(amt) + ".00", "Gateway fee ~RM" + fee.toFixed(2) + " (paid from gift)", "To shelter RM" + (amt - fee).toFixed(2) + " → rescuer's own gateway account", "Goal       " + rm(funded(p)) + " / " + rm(p.goal) + " for " + p.name, "Overflow   " + (next ? rm(overflow) + " → " + next.name : "none")].join("\n");
-    showStep("done"); updateGoal(p); confetti(); animateCount($("#stat-days"), careDaysTotal()); renderGrid();
+    showStep("done"); updateGoal(p); confetti(); renderLedger(); animateCount($("#stat-days"), careDaysTotal()); renderGrid();
     btn.textContent = "Pay " + rm(amt) + " (simulated)"; btn.disabled = false;
   }, 900);
 }
@@ -269,6 +269,26 @@ function confetti() {
     if (t - t0 < 2200) requestAnimationFrame(step); else ctx.clearRect(0, 0, c.width, c.height);
   };
   requestAnimationFrame(step);
+}
+
+
+// ---------- demo ledger (transparency) ----------
+function renderLedger() {
+  const box = document.getElementById("ledger-body"); if (!box) return;
+  const rows = ledger.pledges.filter((x) => x.freq !== "overflow" || true);
+  if (!rows.length) { box.innerHTML = '<p class="muted small">No sandbox sponsorships in this browser yet. Sponsor a pet above and every ringgit will be listed here.</p>'; return; }
+  const name = (id) => { const p = S.pets.find((x) => x.id === id); return p ? p.name : id; };
+  const gifts = ledger.pledges.filter((x) => x.freq !== "overflow");
+  const total = gifts.reduce((a, x) => a + x.amount, 0);
+  const fees = gifts.reduce((a, x) => a + 0.03 * x.amount + 1, 0);
+  const toLong = ledger.pledges.filter((x) => { const p = S.pets.find((q) => q.id === x.pet); return p && p.p_long >= 0.5; }).reduce((a, x) => a + x.toPet, 0);
+  const all = ledger.pledges.reduce((a, x) => a + x.toPet, 0);
+  box.innerHTML = '<div class="ledger-stats"><div><b>' + gifts.length + '</b><span>sandbox gifts</span></div><div><b>' + rm(total) + '</b><span>given</span></div><div><b>RM' + (total - fees).toFixed(2) + '</b><span>net to shelters after fees</span></div><div><b>' + (all ? Math.round(100 * toLong / all) : 0) + '%</b><span>went to pets with ≥50% long-wait risk</span></div></div>' +
+    '<table class="ledger"><tr><th>Time</th><th>Txn</th><th>Pet</th><th>Type</th><th>To pet</th></tr>' +
+    ledger.pledges.slice().reverse().slice(0, 12).map((x) => '<tr><td>' + new Date(x.ts).toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" }) + '</td><td>' + esc(x.txn || "–") + '</td><td>' + esc(name(x.pet)) + '</td><td>' + esc(x.freq) + '</td><td class="num">' + rm(x.toPet) + '</td></tr>').join("") + '</table>' +
+    '<button class="btn tiny" id="ledger-reset">Reset demo ledger</button>';
+  const rb = document.getElementById("ledger-reset");
+  if (rb) rb.onclick = () => { ledger.pledges = []; saveLedger(); renderLedger(); renderGrid(); animateCount($("#stat-days"), careDaysTotal()); };
 }
 
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML("afterbegin", '<div class="toast">Could not load the model: ' + esc(e.message) + "</div>"); });

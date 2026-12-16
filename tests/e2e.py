@@ -22,6 +22,7 @@ with sync_playwright() as p:
     pg.click("#quiz [data-key=traits] [data-v='playful']"); pg.fill("#lambda", "100"); pg.dispatch_event("#lambda", "input"); pg.wait_for_timeout(400)
     tags = pg.eval_on_selector_all("#grid .tag", "els => els.slice(0,6).map(e => parseInt(e.textContent))")
     check("lambda=100 ranks high-wait pets first", tags[0] >= 50, tags)
+    check("lambda=100 order follows model risk (non-increasing)", all(a >= b for a, b in zip(tags, tags[1:])), tags)
     pg.locator("#match").scroll_into_view_if_needed(); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/02-match.png")
     pg.click("#grid .pet >> nth=0"); pg.wait_for_selector("#modal:not(.hidden)")
     pg.wait_for_timeout(900); pg.screenshot(path=f"{OUT}/03-modal.png")
@@ -66,7 +67,10 @@ with sync_playwright() as p:
     pg.locator("#impact .section-head").scroll_into_view_if_needed(); pg.fill("#pool-frac", "40"); pg.dispatch_event("#pool-frac", "input"); pg.wait_for_timeout(900)
     check("allocator updates", "40%" in pg.text_content("#pool-frac-l"))
     pg.click("#scen [data-v=high]"); check("economics table switches", "RM1,662" in pg.text_content("#econ") or "1,662" in pg.text_content("#econ"), pg.text_content("#econ")[-40:])
+    lg = pg.text_content("#ledger-body") or ""
+    check("demo ledger lists sandbox gifts", "SBX-" in lg and "sandbox gifts" in pg.inner_text("#ledger-card"), lg[:80].replace("\n", " "))
     pg.screenshot(path=f"{OUT}/08-impact.png")
+    pg.evaluate("document.querySelector('#ledger-card').scrollIntoView({block:'center'})"); pg.wait_for_timeout(600); pg.screenshot(path=f"{OUT}/12-ledger.png")
     pg.locator("#how").scroll_into_view_if_needed(); pg.wait_for_timeout(500); pg.screenshot(path=f"{OUT}/09-how.png")
     check("no console errors", not [e for e in errors if "favicon" not in e], errors[:3])
     # widget

@@ -117,3 +117,11 @@ section, .studio, .card{scroll-margin-top:84px}
 .dist{height:112px}
 .dist .bar span{line-height:1.15;white-space:nowrap}
 .dist .bar span:last-child{font-size:10.5px;margin-top:3px}
+
+.toast{top:84px;bottom:auto}
+.ledger-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 14px}
+.ledger-stats div{background:#fff8f1;border-radius:12px;padding:10px 12px}
+.ledger-stats b{font-family:"Baloo 2";font-size:26px;display:block;color:var(--coral)}
+.ledger-stats span{font-size:12.5px;font-weight:700;color:var(--muted)}
+table.ledger td.num{text-align:right}
+@media (max-width:900px){.ledger-stats{grid-template-columns:1fr 1fr}}
