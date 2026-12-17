@@ -20,4 +20,16 @@ async function mount(el) {
   requestAnimationFrame(() => setTimeout(() => { const i = root.querySelector(".bar i"); if (i) i.style.width = Math.round(p * 100) + "%"; }, 50));
 }
 function scan() { document.querySelectorAll("[data-pawbridge]:not([data-pb-mounted])").forEach((el) => { el.setAttribute("data-pb-mounted", "1"); mount(el).catch((e) => console.warn("PawBridge", e)); }); }
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+// One-tag form: <script type="module" src=".../embed.js" data-listing='{...}'></script> mounts the card right after the script.
+function scanScripts() {
+  document.querySelectorAll("script[data-listing]:not([data-pb-mounted])").forEach((sc) => {
+    sc.setAttribute("data-pb-mounted", "1");
+    const el = document.createElement("div");
+    el.setAttribute("data-pawbridge", sc.getAttribute("data-listing") || "{}");
+    el.setAttribute("data-pb-mounted", "1");
+    sc.insertAdjacentElement("afterend", el);
+    mount(el).catch((e) => console.warn("PawBridge", e));
+  });
+}
+function scanAll() { scan(); scanScripts(); }
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scanAll); else scanAll();

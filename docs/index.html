@@ -172,6 +172,27 @@
       <div><b>Stop if</b><p>Donors in the model arm give less than in the control arm, or shelter staff report goals they disagree with on more than 1 in 10 cards.</p></div>
     </div>
   </div>
+<div class="card" id="rollout-card">
+    <h3>Malaysian shelter &amp; PetFinder.my rollout playbook <span class="muted small">(plan; figures are modeled projections, not results)</span></h3>
+    <div class="pilot rollout">
+      <div><b>1 · Drop-in spec</b>
+        <p>One script tag on each listing page, no backend changes:</p>
+        <pre class="pb-code"><code>&lt;script type="module" src="https://…/pawbridge/js/embed.js"
+  data-listing='{"Type":1,"Age":24,"PhotoAmt":1,…}'&gt;&lt;/script&gt;</code></pre>
+        <p>or keep the current <code>&lt;div data-pawbridge&gt;</code> + script pair. The card renders in a shadow root, so it cannot restyle the host page. <b>PDPA:</b> the model (~1.3 MB, cached) is downloaded and run in the visitor's browser; listing attributes already shown on the page never leave it, and PawBridge sets no cookies and stores no personal data. Payment details go only to the shelter's or PetFinder.my's own gateway. <b>Fallback:</b> with JavaScript off, the script renders nothing and the page's existing donate/adopt buttons stay as they are; a <code>&lt;noscript&gt;</code> link to the shelter's donation page can sit beside it.</p></div>
+      <div><b>2 · Unit economics by tier</b>
+        <table class="econ pb-table"><tr><th>Tier (listings / month)</th><th>Gross / mo</th><th>Net to care</th></tr>
+          <tr><td>Small rescue · 30</td><td>RM864</td><td>RM816</td></tr>
+          <tr><td>Mid-size SPCA-tier · 200</td><td>RM5,760</td><td>RM5,443</td></tr>
+          <tr><td>PetFinder.my-wide · 10,000</td><td>RM288,000</td><td>RM272,160</td></tr></table>
+        <p class="fine">Modeled: 40 listing views per listing per month × base scenario (1.8 donors per 100), average gift RM40, Stripe Malaysia fees 3% + RM1; hosting and inference RM0. About 94% reaches shelter care before gateway fees on payouts.</p></div>
+      <div><b>3 · 90-day pilot</b>
+        <p><b>Days 1–14:</b> 2–3 Klang Valley shelters, gateway in test mode, staff review of goals. <b>Days 15–75:</b> live; listings randomised to sponsor cards in model order or newest-first. <b>Days 76–90:</b> read-out with shelters.</p>
+        <p><b>Success:</b> ≥15% relative reduction in 100+ day stays for the sponsored cohort vs. its matched control; ≥85% of funds reaching shelter care; gift conversion ≥10% of checkout opens.</p></div>
+      <div><b>Stop guardrails</b>
+        <p>Pause a card or shelter if integrity holds exceed 10% of its listings, if one donor or device funds &gt;30% of a card, or if matched-pool spend is claimed on listings edited after funding. Stop the pilot if conversion stays under 5% of checkout opens for 3 weeks, if the model arm raises less than control, or if a shelter opts out (its cards are removed within 1 working day).</p></div>
+    </div>
+  </div>
 <div class="card embedcard">
     <h3>Drop-in add-on for any pet page</h3>
     <p class="muted">One script tag adds a live "Sponsor the wait" card to an existing listing page. <a href="widget.html" target="_blank" rel="noopener">See it on a test page →</a></p>
